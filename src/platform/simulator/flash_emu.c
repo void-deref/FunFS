@@ -77,48 +77,69 @@ mm_set_nvm_boundaries(ValidityArea* va)
         nvm_end)
 }
 
+/**
+ * Allocates a memory block in Flash.
+ * Scans Flash sequentially starting from the base offset until a suitable free
+ * block is found or he upper bound is reached.
+ * 
+ * Block layout:
+ *     - an 8-byte metadata header:
+ *         - 'size': total block size (including metadata);
+ *         - 'prev': address (or offset) of the previous block;
+ *     - payload: contiguous bytes allocated for user data.
+ * 
+ * NOTES:
+ *     - the first block's 'prev' field points to itself;
+ *     - requested sizes are aligned up to a 16-byte boundary.
+ *     - the maximum allocation size is limited to 32 KB.
+ */
 uint32_t
 mm_allocate(uint16_t size)
 {
     size = WORD_CEIL(size);
-    block_t *current  = (block_t *)nvm_begin;
-    block_t *previous = (block_t *)nvm_begin;
-    uint32_t address  = 0;
+    block_t* current  = (block_t *)nvm_begin;
+    block_t* previous = (block_t *)nvm_begin;
+    uint32_t blk_off  = 0x00;
+    uint32_t payload_offset = 0x00;
     do {
-        if (current->len == 0xFFFFFFFF) { // the block is empty
+        if (current->size == 0xFFFF) { // the block is empty
 
-            uint32_t offset = (uint32_t)&current->len;
-            uint16_t value = size;
+            // get the offset of the newly found block.
+            blk_off = (uint32_t)current;
 
-            // allocate this block
-            mm_write(offset, value);
-            mm_write(offset + 2, 0);
+            // updating the 'current->size' field
+            mm_write(blk_off, size);
+            blk_off += 4;
+            
+            // Reuse 'payload_offset' to store the payload payload_offset of the previous block.
+            payload_offset  = (uint32_t)previous + sizeof(block_t);
 
-            offset = (uint32_t)&current->prev;
-            value = (uint16_t)(((uint32_t)previous + sizeof(block_t)) & 0x0000FFFF);
-            mm_write(offset, value);
+            // updating the four LSB of the 'current->prev' field
+            mm_write(blk_off, (uint16_t)(payload_offset & 0x0000FFFF));
+            blk_off += 2;
+            
+            // updating the four MSB of the 'current->prev' field
+            mm_write(blk_off, (uint16_t)(payload_offset >> 16));
 
-            offset += 2;
-            value = (uint16_t)(((uint32_t)previous + sizeof(block_t)) >> 16);
-            mm_write(offset, value);
-
-            address = (uint32_t)current + sizeof(block_t);
+            payload_offset = (uint32_t)current + sizeof(block_t);
 
             break;
-        } else { // look for an another block
+        } else { // look for another block
+            // Track the current block as 'previous' for the 'if' branch once a free block is found.
             previous = current;
             // shift to the next block
-            current = (block_t *)((uint8_t *)current + current->len + sizeof(block_t));
-            current = (block_t *)HEX_CEIL((uint32_t)current);
+            blk_off = ((uint32_t)current + current->size + sizeof(block_t));
+            current = (block_t*)HEX_CEIL(blk_off);
 
-            // check if the current address doesn't exceed flash boundary
+            // Check whether the current address exceeds the Flash limit
             if ((uint32_t)current + size >= nvm_end) {
+                payload_offset = 0x00;
                 break;
             }
         }
     } while (1);
 
-    return address;
+    return payload_offset;
 }
 
 mm_Result

@@ -39,7 +39,7 @@ typedef enum
 /** Flash Memory block */
 typedef struct
 {
-    uint32_t len;
+    uint16_t size;
     uint32_t prev;
 } block_t;
 
