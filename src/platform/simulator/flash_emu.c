@@ -1,13 +1,8 @@
-#include <string.h>
 #include <signal.h>
-
 #include "flash_emu.h"
 
-static const char *FLASH_BINARY = "FunFS.bin";
-static FILE *aFile = NULL;
-
 static uint16_t page_ram[PAGE_SIZE / 2];
-static uint16_t flash_emu[FLASH_SIZE_TOTAL / 2] __attribute__((aligned(PAGE_SIZE)));
+static uint16_t flash_emu[FLASH_SIZE_TOTAL / 2]; // __attribute__((aligned(PAGE_SIZE)));
 
 /**Page-aligned first address.
  * This solution resembles a real hardware: usually we use a first available page after
@@ -18,7 +13,7 @@ static uint32_t fs_start_addr = 0x00;
 static uint32_t fs_upper_addr = 0x00;
 
 /** Available NVM memory after each allocation */
-static uint32_t available_memory = 0x00;
+static int32_t available_memory = 0x00;
 
 uint16_t *
 mm_get_flash_emu(void)
@@ -26,9 +21,20 @@ mm_get_flash_emu(void)
     return flash_emu;
 }
 
-void mm_set_available_memory(uint32_t size)
+void
+mm_update_available_memory(int32_t size)
 {
-    available_memory -= HEX_CEIL(size + 1) + sizeof(block_t);
+    // Calculate the exact physical footprint of the block in memory
+    uint32_t abs_size = (size > 0) ? (uint32_t)size : (uint32_t)(-size);
+    uint32_t block_footprint = HEX_CEIL(abs_size + 1) + sizeof(block_t);
+
+    if (size > 0) {
+        // Positive size: freeing memory -> increase available space
+        available_memory += block_footprint;
+    } else {
+        // Negative size: allocating memory -> decrease available space
+        available_memory -= block_footprint;
+    }
 }
 
 uint32_t
@@ -40,15 +46,16 @@ mm_get_available_memory(void)
 /**
  * 
  */
-uint32_t
-mm_get_start_address(void)
+void
+mm_set_nvm_boundaries(ValidityArea* va)
 {
+    memset((uint8_t *)flash_emu, 0xFF, FLASH_SIZE_TOTAL);
     fs_start_addr = PAGE_CEIL((uint32_t)flash_emu);
     fs_upper_addr = (uint32_t)flash_emu + FLASH_SIZE_TOTAL;
 
     // initially available memory
     available_memory = FLASH_SIZE_TOTAL - (fs_start_addr - (uint32_t)flash_emu);
-
+    va->spr_blk_addr = fs_start_addr + sizeof(block_t);
     DBG_PRINT_VARG(
         "\n"
         "flash size:               %d bytes\n"
@@ -67,8 +74,6 @@ mm_get_start_address(void)
         (uint32_t)flash_emu,
         fs_start_addr,
         fs_upper_addr)
-
-    return fs_start_addr + sizeof(block_t);
 }
 
 uint32_t
@@ -261,61 +266,6 @@ mm_rewrite_page(uint32_t start_page, uint32_t data_start_addr, uint8_t *data, ui
         data_ptr += portion;
 
     } while (len -= portion);
-
-    return result;
-}
-
-/**
- * Creates an 64 Kbyte flash memory simulation space.
- * If file already exists, it will be reused.
- */
-mm_Result
-mm_open_image(void)
-{
-    // size_t bytesRead = 0;
-    mm_Result result = mm_Ok;
-
-    do {
-        if (aFile != NULL) { // the 'FunFS.bin' is already openned. Bail out.
-            break;
-        }
-
-        memset((uint8_t *)flash_emu, 0xFF, FLASH_SIZE_TOTAL);
-        aFile = fopen(FLASH_BINARY, "w");
-
-        if (aFile == NULL) {
-            result = mm_fopenErr;
-            break;
-        }
-
-    } while (0);
-
-    return result;
-}
-
-mm_Result
-mm_save_image(void)
-{
-    mm_Result result = mm_Ok;
-
-    do {
-        if (aFile == NULL) {
-            break;
-        }
-
-        rewind(aFile);
-
-        size_t written = fwrite(flash_emu, 2, FLASH_SIZE_TOTAL / 2, aFile);
-        if (written < FLASH_SIZE_TOTAL / 2) {
-            fprintf(stderr, "ERROR: couldn't update %s binary file.\n", FLASH_BINARY);
-            fclose(aFile);
-            result = mm_writeErr;
-            break;
-        }
-
-        fclose(aFile);
-        aFile = NULL;
-    } while (0);
 
     return result;
 }

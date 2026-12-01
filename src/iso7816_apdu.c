@@ -51,7 +51,7 @@ apdu_process(Apdu *apdu)
             {
             case APDU_INS_TERMINATE_CARD_USAGE:
             {
-                sw = iso_terminate_card(apdu);
+                sw = iso_reset_card(apdu);
             }
             break;
             default:

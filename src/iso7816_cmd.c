@@ -15,14 +15,9 @@ iso_initialize(void)
 	do {
 		memset((uint8_t*)&va, 0x00, sizeof(ValidityArea));
 
-		va.spr_blk_addr = mm_get_start_address();
-
-		// Open (or create) persistent storage for a flash memory
-		if (mm_open_image() != mm_Ok) {
-			break;
-		}
+		mm_set_nvm_boundaries(&va);
 		
-		// Read the 'Super Block' and find out has the file system been initialized previously or not
+		// Read the 'Super Block' and find out whether the file system has been initialized previously.
 		if ((result = hlp_read_data(va.spr_blk_addr, (uint8_t*)&va.spr_blk, sizeof(SuperBlock))) != SW_OK) {
 			break;
 		}
@@ -42,14 +37,14 @@ iso_initialize(void)
 			break;
 		}
 
-		mm_set_available_memory(sizeof(SuperBlock));
+		mm_update_available_memory(-sizeof(SuperBlock));
 
 		uint32_t inode_table_size = INODE_TABLE_SIZE;	// allocate 10% of available memory for the Inodes table.
 		if ((va.spr_blk.inodes_start = mm_allocate(inode_table_size)) == 0) {
 			break;
 		}
 
-		mm_set_available_memory(inode_table_size);
+		mm_update_available_memory(-inode_table_size);
 
 		va.spr_blk.magic           = 0xCAFEBABE;
 		va.spr_blk.inodes_count    = 0x00;
@@ -318,7 +313,7 @@ iso_write_binary(Apdu* apdu)
 }
 
 ISO_SW
-iso_terminate_card(Apdu* apdu)
+iso_reset_card(Apdu* apdu)
 {
 	uint16_t* emu_ptr = mm_get_flash_emu();
 	

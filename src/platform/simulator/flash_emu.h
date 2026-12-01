@@ -2,8 +2,7 @@
 #define FUNFS_FLASH_EMU_H
 
 #include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
+#include "iso7816.h"
 #include "debug.h"
 
 #ifndef PAGE_SIZE
@@ -44,19 +43,15 @@ typedef struct
     uint32_t prev;
 } block_t;
 
-uint32_t mm_get_start_address(void);
+void mm_set_nvm_boundaries(ValidityArea* va);
 uint32_t mm_allocate(uint16_t size);
-// mm_Result mm_deallocate(uint32_t offset);
-// mm_Result mm_defragmentate(void);
+
 mm_Result mm_write(uint32_t offset, uint16_t half_word);
 mm_Result mm_read(uint32_t offset, uint8_t *byte);
 
-mm_Result mm_open_image(void);
-mm_Result mm_save_image(void);
-
 mm_Result mm_rewrite_page(uint32_t start_page, uint32_t data_start_addr, uint8_t *data, uint32_t len);
 
-void mm_set_available_memory(uint32_t size);
+void mm_update_available_memory(int32_t size);
 uint32_t mm_get_available_memory(void);
 uint16_t *mm_get_flash_emu(void);
 

@@ -12,6 +12,6 @@ ISO_SW iso_select        (Apdu* apdu);
 ISO_SW iso_activate      (Apdu* apdu);
 ISO_SW iso_read_binary   (Apdu* apdu);
 ISO_SW iso_write_binary  (Apdu* apdu);
-ISO_SW iso_terminate_card(Apdu* apdu);
+ISO_SW iso_reset_card(Apdu* apdu);
 
 #endif /* FUNFS_ISO7816_CMD_H */

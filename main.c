@@ -13,13 +13,7 @@ interrupt_handler(int num)
     (void)num;
     signal(SIGINT, SIG_IGN);
     keep_running = 0;
-    udp_server_abort(); // Мгновенно разбудит recvfrom() на Windows и Linux
-
-    // signal(SIGINT, SIG_IGN);
-    // udp_server_close();
-    // mm_save_image();
-    // DBG_PRINT_VARG("\n%s\n", "Done.");
-    // exit(0);
+    udp_server_abort();
 }
 
 int
@@ -53,7 +47,6 @@ main(int argc, char *argv[])
     }
 
     udp_server_close();
-    mm_save_image();
     DBG_PRINT_VARG("\n%s\n", "Done.");
     return 0;
 }
