@@ -102,7 +102,7 @@ void dbg_print_super_block(ValidityArea *va)
         "    magic: %02X\n"
         "    inodes count: %d\n"
         "    inodes capacity: %d\n\n",
-        va->spr_blk.magic, va->spr_blk.inodes_count, va->spr_blk.inodes_capacity);
+        va->sblk.magic, va->sblk.inodes_count, va->sblk.inodes_capacity);
 }
 
 void dbg_print_va(ValidityArea *va)

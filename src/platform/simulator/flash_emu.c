@@ -7,10 +7,10 @@ static uint16_t flash_emu[FLASH_SIZE_TOTAL / 2]; // __attribute__((aligned(PAGE_
 /**Page-aligned first address.
  * This solution resembles a real hardware: usually we use a first available page after
  * the main sections (.text, .data, .bss, etc.). */
-static uint32_t fs_start_addr = 0x00;
+static uint32_t nvm_begin = 0x00;
 
 /** Upper bound of the NVM. */
-static uint32_t fs_upper_addr = 0x00;
+static uint32_t nvm_end = 0x00;
 
 /** Available NVM memory after each allocation */
 static int32_t available_memory = 0x00;
@@ -50,12 +50,13 @@ void
 mm_set_nvm_boundaries(ValidityArea* va)
 {
     memset((uint8_t *)flash_emu, 0xFF, FLASH_SIZE_TOTAL);
-    fs_start_addr = PAGE_CEIL((uint32_t)flash_emu);
-    fs_upper_addr = (uint32_t)flash_emu + FLASH_SIZE_TOTAL;
+    nvm_begin = PAGE_CEIL((uint32_t)flash_emu);
+    nvm_end   = (uint32_t)flash_emu + FLASH_SIZE_TOTAL;
 
     // initially available memory
-    available_memory = FLASH_SIZE_TOTAL - (fs_start_addr - (uint32_t)flash_emu);
-    va->spr_blk_addr = fs_start_addr + sizeof(block_t);
+    available_memory = FLASH_SIZE_TOTAL - (nvm_begin - (uint32_t)flash_emu);
+    va->sblk_offset  = nvm_begin + sizeof(block_t);
+
     DBG_PRINT_VARG(
         "\n"
         "flash size:               %d bytes\n"
@@ -72,17 +73,17 @@ mm_set_nvm_boundaries(ValidityArea* va)
         sizeof(page_ram),
 
         (uint32_t)flash_emu,
-        fs_start_addr,
-        fs_upper_addr)
+        nvm_begin,
+        nvm_end)
 }
 
 uint32_t
 mm_allocate(uint16_t size)
 {
     size = WORD_CEIL(size);
-    block_t *current = (block_t *)fs_start_addr;
-    block_t *previous = (block_t *)fs_start_addr;
-    uint32_t address = 0;
+    block_t *current  = (block_t *)nvm_begin;
+    block_t *previous = (block_t *)nvm_begin;
+    uint32_t address  = 0;
     do {
         if (current->len == 0xFFFFFFFF) { // the block is empty
 
@@ -111,7 +112,7 @@ mm_allocate(uint16_t size)
             current = (block_t *)HEX_CEIL((uint32_t)current);
 
             // check if the current address doesn't exceed flash boundary
-            if ((uint32_t)current + size >= fs_upper_addr) {
+            if ((uint32_t)current + size >= nvm_end) {
                 break;
             }
         }
@@ -124,7 +125,7 @@ mm_Result
 mm_write(uint32_t offset, uint16_t half_word)
 {
     uint32_t temp = offset;
-    uint16_t *ptr = (uint16_t *)fs_start_addr;
+    uint16_t *ptr = (uint16_t *)nvm_begin;
 
     if (offset & 0x00000001) {
         printf("\n\t\t\t****HardFault****\n"
@@ -134,12 +135,12 @@ mm_write(uint32_t offset, uint16_t half_word)
         raise(SIGINT);
     }
 
-    if (offset > fs_upper_addr) {
+    if (offset > nvm_end) {
         return mm_writeErr;
     }
 
     // address to index conversion
-    offset = (offset - fs_start_addr) / 2;
+    offset = (offset - nvm_begin) / 2;
 
     if (ptr[offset] != 0xFFFF) {
         printf("\n\t\t\t****HardFault****\n"
@@ -157,15 +158,15 @@ mm_write(uint32_t offset, uint16_t half_word)
 mm_Result
 mm_read(uint32_t offset, uint8_t *byte)
 {
-    uint8_t *ptr = (uint8_t *)fs_start_addr;
+    uint8_t *ptr = (uint8_t *)nvm_begin;
     *byte = 0;
 
-    if (offset > fs_upper_addr) {
+    if (offset > nvm_end) {
         return mm_readErr;
     }
 
     // address to index conversion
-    offset = (offset - fs_start_addr);
+    offset = (offset - nvm_begin);
 
     *byte = ptr[offset];
 
@@ -175,14 +176,14 @@ mm_read(uint32_t offset, uint8_t *byte)
 static mm_Result
 clear_page(uint32_t address)
 {
-    uint16_t *ptr = (uint16_t *)fs_start_addr;
+    uint16_t *ptr = (uint16_t *)nvm_begin;
 
-    if (address > fs_upper_addr) {
+    if (address > nvm_end) {
         return mm_writeErr;
     }
 
     // address to index conversion
-    address = (address - fs_start_addr) / 2;
+    address = (address - nvm_begin) / 2;
 
     for (uint16_t i = 0; i < PAGE_SIZE / 2; ++i) {
         ptr[address + i] = 0xFFFF;

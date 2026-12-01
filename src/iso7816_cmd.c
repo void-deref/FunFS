@@ -18,12 +18,12 @@ iso_initialize(void)
 		mm_set_nvm_boundaries(&va);
 		
 		// Read the 'Super Block' and find out whether the file system has been initialized previously.
-		if ((result = hlp_read_data(va.spr_blk_addr, (uint8_t*)&va.spr_blk, sizeof(SuperBlock))) != SW_OK) {
+		if ((result = hlp_read_data(va.sblk_offset, (uint8_t*)&va.sblk, sizeof(SuperBlock))) != SW_OK) {
 			break;
 		}
 
 		// IF: the file system is already initialized, then just set the MF as the current folder and bail out.
-		if (va.spr_blk.magic == 0xCAFEBABE) {
+		if (va.sblk.magic == 0xCAFEBABE) {
 			hlp_va_set_current_df(&va, FID_MASTER_FILE, 0x00); // Set the MF as the current dir
 			hlp_va_set_parent_df( &va, 0x00,0x00); // The master file hasn't parent dir.
 			hlp_va_set_current_ef(&va, FID_RESERVED_1, FID_RESERVED_1); // At startup there is no currently selected EF.
@@ -33,23 +33,23 @@ iso_initialize(void)
 
 		result = SW_MEMORY_FULL;
 		// OTHERWISE: this is the very first run: no MF, no file system, no nothing.
-		if ((va.spr_blk_addr = mm_allocate(sizeof(SuperBlock))) == 0) { // allocate space for the SuperBlock
+		if ((va.sblk_offset = mm_allocate(sizeof(SuperBlock))) == 0) { // allocate space for the SuperBlock
 			break;
 		}
 
 		mm_update_available_memory(-sizeof(SuperBlock));
 
 		uint32_t inode_table_size = INODE_TABLE_SIZE;	// allocate 10% of available memory for the Inodes table.
-		if ((va.spr_blk.inodes_start = mm_allocate(inode_table_size)) == 0) {
+		if ((va.sblk.inodes_start = mm_allocate(inode_table_size)) == 0) {
 			break;
 		}
 
 		mm_update_available_memory(-inode_table_size);
 
-		va.spr_blk.magic           = 0xCAFEBABE;
-		va.spr_blk.inodes_count    = 0x00;
-		va.spr_blk.inodes_capacity = inode_table_size / sizeof(INode);	// 1024 / 64 = 96
-		result = hlp_write_data(va.spr_blk_addr, (uint8_t*)&va.spr_blk, sizeof(SuperBlock));
+		va.sblk.magic           = 0xCAFEBABE;
+		va.sblk.inodes_count    = 0x00;
+		va.sblk.inodes_capacity = inode_table_size / sizeof(INode);	// 1024 / 64 = 96
+		result = hlp_write_data(va.sblk_offset, (uint8_t*)&va.sblk, sizeof(SuperBlock));
 			
 	} while (0);
 
@@ -68,9 +68,9 @@ iso_initialize(void)
 		"  inodes table capacity: %d 'INode's\n\n"
 		"available memory:        %d bytes\n\n",
 		sizeof(SuperBlock),
-		va.spr_blk_addr,
-		va.spr_blk.inodes_start,
-		va.spr_blk.inodes_capacity,
+		va.sblk_offset,
+		va.sblk.inodes_start,
+		va.sblk.inodes_capacity,
 		DBG_GET_AVAIL_MEMORY()
 		
 	)
@@ -93,7 +93,7 @@ iso_create_file(Apdu* apdu)
 
 		result = SW_MEMORY_FULL;
 		// we cant't create more than 'inodes_capacity' files.
-		if (va.spr_blk.inodes_count >= va.spr_blk.inodes_capacity) {
+		if (va.sblk.inodes_count >= va.sblk.inodes_capacity) {
 			break;
 		}
 
@@ -130,7 +130,7 @@ iso_select_by_name(const uint16_t fid)
 	ISO_SW result = SW_UNKNOWN;
 
 	uint16_t idx       = va.curr_dir.iNode;
-	INode* inode_array = (INode*)va.spr_blk.inodes_start;
+	INode* inode_array = (INode*)va.sblk.inodes_start;
 	INode* currentDf   = (INode*)&inode_array[idx];
 
 	do {
@@ -247,7 +247,7 @@ iso_activate(Apdu* apdu)
 			idx = va.curr_dir.iNode; // activate the current DF.
 		}
 	
-		inode_array  = (INode*)va.spr_blk.inodes_start;
+		inode_array  = (INode*)va.sblk.inodes_start;
 		curr_file = (INode*)&inode_array[idx];
 	
 		curr_file->lcs = LCS_ACTIVATED;
@@ -265,7 +265,7 @@ iso_read_binary(Apdu* apdu)
 	uint32_t offset    = (((uint16_t)apdu->header.p1 << 8) | ((uint16_t)apdu->header.p2 & 0x00FF));
 	
 	uint16_t idx       = va.curr_file.iNode;
-	INode* inode_array = (INode*)va.spr_blk.inodes_start;
+	INode* inode_array = (INode*)va.sblk.inodes_start;
 	INode* currentEf   = (INode*)&inode_array[idx];
 
 	do {
@@ -293,7 +293,7 @@ iso_write_binary(Apdu* apdu)
 	uint32_t offset    = (((uint16_t)apdu->header.p1 << 8) | ((uint16_t)apdu->header.p2 & 0x00FF));
 
 	uint16_t idx       = va.curr_file.iNode;
-	INode* inode_array = (INode*)va.spr_blk.inodes_start;
+	INode* inode_array = (INode*)va.sblk.inodes_start;
 	INode* currentEf   = (INode*)&inode_array[idx];
 
 	do {
