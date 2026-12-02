@@ -35,8 +35,8 @@ typedef enum {
 #define FID_SEC_ENV_FILE  0x4003
 
 typedef enum {
-	ft_EF = 0x01, // Elementary file
-	ft_LF = 0x0C, // Linear Fixed file
+	ft_EF = 0x01, // transparent file
+	ft_LF = 0x04, // Linear variable file
 	ft_DF = 0x38, // Dedicated file
 } FileType;
 

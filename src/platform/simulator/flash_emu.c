@@ -21,22 +21,6 @@ mm_get_flash_emu(void)
     return flash_emu;
 }
 
-// static void
-// mm_update_available_memory(int32_t size)
-// {
-//     // Calculate the exact physical footprint of the block in memory
-//     uint32_t abs_size = (size > 0) ? (uint32_t)size : (uint32_t)(-size);
-//     uint32_t block_footprint = HEX_CEIL(abs_size + 1) + sizeof(block_t);
-
-//     if (size > 0) {
-//         // Positive size: freeing memory -> increase available space
-//         available_memory += block_footprint;
-//     } else {
-//         // Negative size: allocating memory -> decrease available space
-//         available_memory -= block_footprint;
-//     }
-// }
-
 uint32_t
 mm_get_available_memory(void)
 {
@@ -111,8 +95,8 @@ mm_allocate(uint16_t size)
             mm_write(blk_off, size);
             blk_off += 4;
             
-            // Reuse 'payload_offset' to store the payload offset of the previous block.
-            payload_offset  = (uint32_t)previous + sizeof(block_t);
+            // Reuse 'payload_offset' to store the offset to the payload of the previous block.
+            payload_offset = (uint32_t)previous + sizeof(block_t);
 
             // updating the four LSB of the 'current->prev' field
             mm_write(blk_off, (uint16_t)(payload_offset & 0x0000FFFF));
@@ -121,7 +105,7 @@ mm_allocate(uint16_t size)
             // updating the four MSB of the 'current->prev' field
             mm_write(blk_off, (uint16_t)(payload_offset >> 16));
 
-            payload_offset    = (uint32_t)current + sizeof(block_t);
+            payload_offset = (uint32_t)current + sizeof(block_t);
 
             /*
              * Memory allocation isn't just about providing the requested number of bytes.
@@ -169,7 +153,7 @@ mm_write(uint32_t offset, uint16_t half_word)
             break;
         }
     
-        if (offset > nvm_end) {
+        if (offset < nvm_begin || offset >= nvm_end) {
             break;
         }
     
@@ -204,7 +188,7 @@ mm_read(uint32_t offset, uint8_t *byte)
         }
 
         *byte = 0;
-        if (offset > nvm_end) {
+        if (offset < nvm_begin || offset >= nvm_end) {
             break;
         }
         // address to index conversion
@@ -218,26 +202,26 @@ mm_read(uint32_t offset, uint8_t *byte)
 }
 
 static mm_Result
-clear_page(uint32_t address)
+clear_page(uint32_t offset)
 {
     mm_Result result = mm_pageEraseErr;
     uint16_t *ptr = (uint16_t *)nvm_begin;
 
     do {
-        if (address >= nvm_end) {
+        if (offset < nvm_begin || offset >= nvm_end) {
             break;
         }
         
-        // check whether the address is page aligned
-        if ((address & (PAGE_SIZE - 1)) != 0x00) {
+        // check whether the offset is page aligned
+        if ((offset & (PAGE_SIZE - 1)) != 0x00) {
             break;
         }
 
         // address to index conversion
-        address = (address - nvm_begin) / 2;
+        offset = (offset - nvm_begin) / 2;
     
         for (uint16_t i = 0; i < PAGE_SIZE / 2; ++i) {
-            ptr[address + i] = 0xFFFF;
+            ptr[offset + i] = 0xFFFF;
         }
         result = mm_Ok;
     } while (0);

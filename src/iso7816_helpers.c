@@ -142,7 +142,7 @@ check_df(INode* inode)
 			break;
 		}
 
-		if (inode->desc[5] != 1) { // the length of descriptor string must be 2 bytes
+		if (inode->desc[5] != 1) { // the length of descriptor string must be 1 bytes
 			break;
 		}
 
@@ -180,6 +180,35 @@ check_ef(INode* inode)
 	return result;
 }
 
+static ISO_SW
+check_lf(INode* inode)
+{
+	ISO_SW result = SW_INCORRECT_PARAMS_IN_CDATA;
+    
+    do {
+		if (inode->size != 0x00) {
+			break;
+		}
+        /* at indices:
+         * 0   : descriptor, always 0x04 (see ISO 7816-4, clause 7.4.5, table 11)
+         * 1   : data coding byte (RFU, meaningless)
+         * 2-3 : max record size (up to 32 KB)
+         * 4   : number of records (up to 255) 
+         */
+		if (inode->desc[5] != 5) { // the length of descriptor string must be 2 bytes
+			break;
+		}
+
+		if (inode->sfi == 0x00) {
+			inode->sfi = inode->fid & 0x01F;
+		}
+
+		result = SW_OK;
+	} while (0);
+
+	return result;
+}
+
 ISO_SW
 hlp_check_consistency(INode* inode)
 {
@@ -196,7 +225,9 @@ hlp_check_consistency(INode* inode)
 			result = check_df(inode);
 		} else if (inode->desc[0] == ft_EF) {
 			result = check_ef(inode);
-		}
+		} else if (inode->desc[0] == ft_LF) {
+            result = check_lf(inode);
+        }
 
 	} while (0);
 
@@ -241,7 +272,7 @@ ISO_SW hlp_parse_params(INode* inode, uint8_t* data, uint32_t data_len)
 		uint8_t tag = *curr++;
 		uint8_t len = *curr++;
 
-		if (tag != 0x62) {
+		if (tag != 0x62 || (len + 2 != data_len)) {
 			result = SW_INCORRECT_PARAMS_IN_CDATA;
 			break;
 		}
@@ -250,12 +281,12 @@ ISO_SW hlp_parse_params(INode* inode, uint8_t* data, uint32_t data_len)
 			tag = *curr++;
 			len = *curr++;
 			switch (tag) {
-				case 0x80: { // File size
+				case 0x80: { // File size (for EFs only)
 					assert_eq(len, 2, SW_INCORRECT_PARAMS_IN_CDATA);
 					inode->size = hlp_get_short(curr);
 					advance(curr);
 				} break;
-				case 0x82: { // file descriptor (e.g. DF, EF, LF, etc.)
+				case 0x82: { // file descriptor (DF, EF or LF)
 					assert_leq(len, 5, SW_INCORRECT_PARAMS_IN_CDATA);
 					memcpy(&inode->desc, curr, len);
 					inode->desc[5] = len;
@@ -271,7 +302,7 @@ ISO_SW hlp_parse_params(INode* inode, uint8_t* data, uint32_t data_len)
 					memcpy(&inode->aid, curr, len);
 					advance(curr);
 				} break;
-				case 0x88: { // short file ID
+				case 0x88: { // short file ID (for files only)
 					assert_eq(len, 1, SW_INCORRECT_PARAMS_IN_CDATA);
 					inode->sfi = *curr;
 					advance(curr);
@@ -286,7 +317,7 @@ ISO_SW hlp_parse_params(INode* inode, uint8_t* data, uint32_t data_len)
 					result = parse_security_attributes(inode, curr, len);
 					advance(curr);
 				} break;
-				case 0x8D: { // the FID of associated securiy environment
+				case 0x8D: { // the FID of associated securiy environment (for DFs only)
 					assert_eq(len, 2, SW_INCORRECT_PARAMS_IN_CDATA);
 					inode->se = hlp_get_short(curr);
 					advance(curr);

@@ -1,6 +1,6 @@
 import socket
 import sys
-from utils import bytes_to_hex, hex_to_bytes
+from tests.utils import bytes_to_hex, hex_to_bytes
 
 # 1. UDP client machinery
 # 2. hex-string to bytes converter

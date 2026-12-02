@@ -1,4 +1,4 @@
-from tests.udp_client import *
+from tests.simulator.udp_client import *
 
 def main():
 
