@@ -326,8 +326,6 @@ data_block_for_df(ValidityArea* va, INode* new_df_node)
 			break;
 		}
 
-		mm_update_available_memory(-new_df_node->size);
-
 		// MIND THE SEQUENCE! firstable update the parent, and only after current.
 		hlp_va_set_parent_df(va, va->curr_dir.fid, va->curr_dir.iNode); // Current dir becomes 'parent'
 		hlp_va_set_current_df(va, new_df_node->fid, va->sblk.inodes_count);  // New one becomes 'current'
@@ -360,8 +358,6 @@ data_block_for_ef(ValidityArea* va, INode* new_ef_node)
 			result = SW_MEMORY_FULL;
 			break;
 		}
-		
-		mm_update_available_memory(-new_ef_node->size);
 
 		hlp_va_set_current_ef(va, new_ef_node->fid, va->sblk.inodes_count);
 	} while (0);

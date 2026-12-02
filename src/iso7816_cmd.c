@@ -37,14 +37,10 @@ iso_initialize(void)
 			break;
 		}
 
-		mm_update_available_memory(-sizeof(SuperBlock));
-
 		uint32_t inode_table_size = INODE_TABLE_SIZE;	// allocate 10% of available memory for the Inodes table.
 		if ((va.sblk.inodes_start = mm_allocate(inode_table_size)) == 0) {
 			break;
 		}
-
-		mm_update_available_memory(-inode_table_size);
 
 		va.sblk.magic           = 0xCAFEBABE;
 		va.sblk.inodes_count    = 0x00;

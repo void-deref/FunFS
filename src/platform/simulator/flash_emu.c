@@ -21,21 +21,21 @@ mm_get_flash_emu(void)
     return flash_emu;
 }
 
-void
-mm_update_available_memory(int32_t size)
-{
-    // Calculate the exact physical footprint of the block in memory
-    uint32_t abs_size = (size > 0) ? (uint32_t)size : (uint32_t)(-size);
-    uint32_t block_footprint = HEX_CEIL(abs_size + 1) + sizeof(block_t);
+// static void
+// mm_update_available_memory(int32_t size)
+// {
+//     // Calculate the exact physical footprint of the block in memory
+//     uint32_t abs_size = (size > 0) ? (uint32_t)size : (uint32_t)(-size);
+//     uint32_t block_footprint = HEX_CEIL(abs_size + 1) + sizeof(block_t);
 
-    if (size > 0) {
-        // Positive size: freeing memory -> increase available space
-        available_memory += block_footprint;
-    } else {
-        // Negative size: allocating memory -> decrease available space
-        available_memory -= block_footprint;
-    }
-}
+//     if (size > 0) {
+//         // Positive size: freeing memory -> increase available space
+//         available_memory += block_footprint;
+//     } else {
+//         // Negative size: allocating memory -> decrease available space
+//         available_memory -= block_footprint;
+//     }
+// }
 
 uint32_t
 mm_get_available_memory(void)
@@ -111,7 +111,7 @@ mm_allocate(uint16_t size)
             mm_write(blk_off, size);
             blk_off += 4;
             
-            // Reuse 'payload_offset' to store the payload payload_offset of the previous block.
+            // Reuse 'payload_offset' to store the payload offset of the previous block.
             payload_offset  = (uint32_t)previous + sizeof(block_t);
 
             // updating the four LSB of the 'current->prev' field
@@ -121,8 +121,18 @@ mm_allocate(uint16_t size)
             // updating the four MSB of the 'current->prev' field
             mm_write(blk_off, (uint16_t)(payload_offset >> 16));
 
-            payload_offset = (uint32_t)current + sizeof(block_t);
+            payload_offset    = (uint32_t)current + sizeof(block_t);
 
+            /*
+             * Memory allocation isn't just about providing the requested number of bytes.
+             * If a user requests, say, 15 bytes of memory, the actual consumption
+             * is as follows:
+             *     - 16 bytes for word alignment (15 bytes are rounded up to 16);
+             *     - 8 bytes for metadata;
+             *     - up to 16 bytes for alignment padding.
+             * This means the actual memory footprint ranges from 24 to 40 bytes.
+             */
+            available_memory -= HEX_CEIL(size + sizeof(block_t));
             break;
         } else { // look for another block
             // Track the current block as 'previous' for the 'if' branch once a free block is found.
@@ -145,72 +155,94 @@ mm_allocate(uint16_t size)
 mm_Result
 mm_write(uint32_t offset, uint16_t half_word)
 {
+    mm_Result result = mm_writeErr;
     uint32_t temp = offset;
     uint16_t *ptr = (uint16_t *)nvm_begin;
 
-    if (offset & 0x00000001) {
-        printf("\n\t\t\t****HardFault****\n"
-               "Attempt to write at address '%08X' which isn't half-word aligned\n\n",
-               offset);
+    do {
+        if (offset & 0x00000001) {
+            printf("\n\t\t\t****HardFault****\n"
+                "Attempt to write at address '%08X' which isn't half-word aligned\n\n",
+                offset
+            );
+            raise(SIGINT);
+            break;
+        }
+    
+        if (offset > nvm_end) {
+            break;
+        }
+    
+        // address to index conversion
+        offset = (offset - nvm_begin) / 2;
+    
+        if (ptr[offset] != 0xFFFF) {
+            printf("\n\t\t\t****HardFault****\n"
+                "Attempt to write at address '%08X' (first_page[%d])\nwhich isn't blank and contains '%04X' value\n\n",
+                temp, offset, ptr[offset]
+            );
+            raise(SIGINT);
+            break;
+        }
+        ptr[offset] = half_word;
+        result = mm_Ok;
 
-        raise(SIGINT);
-    }
+    } while (0);
 
-    if (offset > nvm_end) {
-        return mm_writeErr;
-    }
-
-    // address to index conversion
-    offset = (offset - nvm_begin) / 2;
-
-    if (ptr[offset] != 0xFFFF) {
-        printf("\n\t\t\t****HardFault****\n"
-               "Attempt to write at address '%08X' (first_page[%d])\nwhich isn't blank and contains '%04X' value\n\n",
-               temp, offset, ptr[offset]);
-
-        raise(SIGINT);
-    }
-
-    ptr[offset] = half_word;
-
-    return mm_Ok;
+    return result;
 }
 
 mm_Result
 mm_read(uint32_t offset, uint8_t *byte)
 {
+    mm_Result result = mm_readErr;
     uint8_t *ptr = (uint8_t *)nvm_begin;
-    *byte = 0;
+    
+    do {
+        if (byte == NULL) {
+            break;
+        }
 
-    if (offset > nvm_end) {
-        return mm_readErr;
-    }
+        *byte = 0;
+        if (offset > nvm_end) {
+            break;
+        }
+        // address to index conversion
+        offset = (offset - nvm_begin);
 
-    // address to index conversion
-    offset = (offset - nvm_begin);
+        *byte = ptr[offset];
+        result = mm_Ok;
+    } while (0);
 
-    *byte = ptr[offset];
-
-    return mm_Ok;
+    return result;
 }
 
 static mm_Result
 clear_page(uint32_t address)
 {
+    mm_Result result = mm_pageEraseErr;
     uint16_t *ptr = (uint16_t *)nvm_begin;
 
-    if (address > nvm_end) {
-        return mm_writeErr;
-    }
+    do {
+        if (address >= nvm_end) {
+            break;
+        }
+        
+        // check whether the address is page aligned
+        if ((address & (PAGE_SIZE - 1)) != 0x00) {
+            break;
+        }
 
-    // address to index conversion
-    address = (address - nvm_begin) / 2;
+        // address to index conversion
+        address = (address - nvm_begin) / 2;
+    
+        for (uint16_t i = 0; i < PAGE_SIZE / 2; ++i) {
+            ptr[address + i] = 0xFFFF;
+        }
+        result = mm_Ok;
+    } while (0);
 
-    for (uint16_t i = 0; i < PAGE_SIZE / 2; ++i) {
-        ptr[address + i] = 0xFFFF;
-    }
-
-    return mm_Ok;
+    return result;
 }
 
 /**
