@@ -141,7 +141,8 @@ check_df(INode* inode)
 		if (inode->size != 0x00) {
 			break;
 		}
-
+        /* 0 : descriptor, always 0x38 (see ISO 7816-4, clause 7.4.5, table 11)
+         */
 		if (inode->desc[5] != 1) { // the length of descriptor string must be 1 bytes
 			break;
 		}
@@ -165,7 +166,9 @@ check_ef(INode* inode)
 		if (inode->size == 0x00) {
 			break;
 		}
-
+        /* 0 : descriptor, always 0x01 (see ISO 7816-4, clause 7.4.5, table 11)
+         * 1 : data coding byte (RFU, meaningless)
+         */
 		if (inode->desc[5] != 2) { // the length of descriptor string must be 2 bytes
 			break;
 		}
@@ -189,8 +192,7 @@ check_lf(INode* inode)
 		if (inode->size != 0x00) {
 			break;
 		}
-        /* at indices:
-         * 0   : descriptor, always 0x04 (see ISO 7816-4, clause 7.4.5, table 11)
+        /* 0   : descriptor, always 0x04 (see ISO 7816-4, clause 7.4.5, table 11)
          * 1   : data coding byte (RFU, meaningless)
          * 2-3 : max record size (up to 32 KB)
          * 4   : number of records (up to 255) 
@@ -221,14 +223,11 @@ hlp_check_consistency(INode* inode)
 			break;
 		}
 		
-		if (inode->desc[0] == ft_DF) {
-			result = check_df(inode);
-		} else if (inode->desc[0] == ft_EF) {
-			result = check_ef(inode);
-		} else if (inode->desc[0] == ft_LF) {
-            result = check_lf(inode);
+        switch (inode->desc[0]) {
+            case ft_EF: result = check_ef(inode); break;
+            case ft_LF: result = check_lf(inode); break;
+            case ft_DF: result = check_df(inode); break;
         }
-
 	} while (0);
 
 	return result;

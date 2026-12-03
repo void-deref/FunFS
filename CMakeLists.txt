@@ -16,10 +16,10 @@ option(USE_DEBUG "Apply debugging flags" YES)
 option(BUILD_32BIT "Build 32-bit version" YES)
 
 add_compile_definitions(
-	"PAGE_SIZE=32"
-	"PAGES_TOTAL=32"
-	"ITABLE_MEMORY_OCCUPATION_IN_PERCENTS=50"
-	"DF_CHILDREN_LIST_LEN=10"
+	"PAGE_SIZE=1024"
+	"PAGES_TOTAL=64"
+	"ITABLE_MEMORY_OCCUPATION_IN_PERCENTS=20"
+	"DF_CHILDREN_LIST_LEN=20"
 )
 
 #-------------------------- Compiler and linker flags

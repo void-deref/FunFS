@@ -17,7 +17,7 @@ iso_initialize(void)
 
 		mm_set_nvm_boundaries(&va);
 		
-		// Read the 'Super Block' and find out whether the file system has been initialized previously.
+		// Read the 'Super Block' and find out whether the file system is already initialized.
 		if ((result = hlp_read_data(va.sblk_offset, (uint8_t*)&va.sblk, sizeof(SuperBlock))) != SW_OK) {
 			break;
 		}
