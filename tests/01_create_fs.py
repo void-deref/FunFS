@@ -19,12 +19,12 @@ def create_client(protocol: str, **kwargs) -> BaseClass:
 
 
 def fs_XXL(client_config):
-    """ see tests/simulator/01_create_fs.png for details about file hierarchy """
-    size_10B  = "000A"
-    size_11B  = "000B"
-    size_256B = "0100"
-    size_127B = "007F"
-    size_32KB = "7FFF"
+    """ see tests/simulator/01_create_fs.png for details of file hierarchy """
+    _10_bytes  = "0020"
+    _640_bytes = "0280"
+    # size_256B = "0100"
+    # size_127B = "007F"
+    # size_32KB = "7FFF"
 
     with create_client(**client_config) as client:
         # level 0
@@ -33,11 +33,11 @@ def fs_XXL(client_config):
             0x90, 0x00, "Create MF"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="3F01",
-            size=size_32KB, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F01"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="3F02",
-            size=size_127B, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF",),
+            size=_10_bytes, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF",),
             0x90, 0x00, "Create EF 3F02"
         )
 
@@ -47,11 +47,11 @@ def fs_XXL(client_config):
             0x90, 0x00, "Create DF 3F00/1100" # level 1, folder ID 1
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="1101",
-            size=size_11B, lcs=LCS.INITIALIZED,sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes, lcs=LCS.INITIALIZED,sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1100/1101"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="1102",
-            size=size_10B, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1100/1102"
         )
         
@@ -61,11 +61,11 @@ def fs_XXL(client_config):
             0x90, 0x00, "Create DF 3F00/1200" # level 1, folder ID 2
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="1201",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/1201"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="1202",
-            size=size_10B, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/1202"
         )
 
@@ -75,11 +75,11 @@ def fs_XXL(client_config):
             0x90, 0x00, "Create DF 3F00/1200/2100"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="2101",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/2100/2101"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="2102",
-            size=size_10B, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/2100/2102"
         )
 
@@ -89,11 +89,11 @@ def fs_XXL(client_config):
             0x90, 0x00, "Create DF 3F00/1200/2100/3100"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="3101",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/2100/3100/3101"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="3102",
-            size=size_10B, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/2100/3100/3102"
         )
         client.apdu_plain(CMD_SELECT(CMD_SELECT.P1_BY_PATH, "3F00 1200 2100"), 0x90, 0x00, "Select 3F00/1200/2100")
@@ -102,19 +102,19 @@ def fs_XXL(client_config):
             0x90, 0x00, "Create DF 3F00/1200/2100/3200"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="3201",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/2100/3200/3201"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="3202",
-            size=size_10B, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/2100/3200/3202"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="3203",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/2100/3200/3203"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="3204",
-            size=size_10B, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/2100/3200/3204"
         )
         client.apdu_plain(CMD_SELECT(CMD_SELECT.P1_BY_PATH, "3F00 1200 2100"), 0x90, 0x00, "Select 3F00/1200/2100")
@@ -123,19 +123,19 @@ def fs_XXL(client_config):
             0x90, 0x00, "Create DF 3F00/1200/2100/3300"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="3301",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/2100/3300/3301"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="3302",
-            size=size_10B, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/2100/3300/3302"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="3303",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/2100/3300/3303"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="3304",
-            size=size_10B, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/2100/3300/3304"
         )
         
@@ -145,7 +145,7 @@ def fs_XXL(client_config):
             0x90, 0x00, "Create DF 3F00/1200/2100/3100/4100"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="4101",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/2100/3100/4100/4101"
         )
         
@@ -155,7 +155,7 @@ def fs_XXL(client_config):
             0x90, 0x00, "Create DF 3F00/1200/2100/3100/4100/5100"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="5101",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/2100/3100/4100/5100/5101"
         )
         
@@ -165,7 +165,7 @@ def fs_XXL(client_config):
             0x90, 0x00, "Create DF 3F00/1200/2100/3100/4100/5100/6100"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="6101",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/2100/3100/4100/5100/6100/6101"
         )
         
@@ -175,7 +175,7 @@ def fs_XXL(client_config):
             0x90, 0x00, "Create DF 3F00/1200/2100/3100/4100/5100/6100/7100"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="7101",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/2100/3100/4100/5100/6100/7100/7101"
         )
 
@@ -185,7 +185,7 @@ def fs_XXL(client_config):
             0x90, 0x00, "Create DF 3F00/1200/2100/3100/4100/5100/6100/7100/8100"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="8101",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/2100/3100/4100/5100/6100/7100/8100/8101"
         )
 
@@ -195,7 +195,7 @@ def fs_XXL(client_config):
             0x90, 0x00, "Create DF 3F00/1200/2100/3100/4100/6100/7100/8100/9100"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="9101",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/2100/3100/4100/5100/6100/7100/8100/9100/9101"
         )
 
@@ -205,7 +205,7 @@ def fs_XXL(client_config):
             0x90, 0x00, "Create DF 3F00/1200/2100/3100/4100/5100/6100/7100/8100/9100/A100"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="A101",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/2100/3100/4100/5100/6100/7100/8100/9100/A100/A101"
         )
 
@@ -215,7 +215,7 @@ def fs_XXL(client_config):
             0x90, 0x00, "Create DF 3F00/1200/2100/3100/4100/5100/6100/7100/8100/9100/A100/B100"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="B101",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/2100/3100/4100/5100/6100/7100/8100/9100/A100/B100/B101"
         )
 
@@ -225,7 +225,7 @@ def fs_XXL(client_config):
             0x90, 0x00, "Create DF 3F00/1200/2100/3100/4100/5100/6100/7100/8100/9100/A100/B100/C100"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="C101",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/2100/3100/4100/5100/6100/7100/8100/9100/A100/B100/C100/C101"
         )
         
@@ -235,7 +235,7 @@ def fs_XXL(client_config):
             0x90, 0x00, "Create DF 3F00/1200/2100/3100/4100/5100/6100/7100/8100/9100/A100/B100/C100/D100"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="D101",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/2100/3100/4100/5100/6100/7100/8100/9100/A100/B100/C100/D100/D101"
         )
 
@@ -245,7 +245,7 @@ def fs_XXL(client_config):
             0x90, 0x00, "Create DF 3F00/1200/2100/3100/4100/5100/6100/7100/8100/9100/A100/B100/C100/D100/E100"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="E101",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF 3F00/1200/2100/3100/4100/5100/6100/7100/8100/9100/A100/B100/C100/D100/E100/E101"
         )
 
@@ -255,91 +255,147 @@ def fs_XXL(client_config):
             0x90, 0x00, "Create DF 3F00/1200/2100/3100/4100/5100/6100/7100/8100/9100/A100/B100/C100/D100/E100/F100"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="F101",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF ./F101"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="F102",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF ./F102"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="F103",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF ./F103"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="F104",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF ./F104"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="F105",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF ./F105"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="F106",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF ./F106"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="F107",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF ./F107"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="F108",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF ./F108"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="F109",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF ./F109"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="F10A",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF ./F10A"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="F10B",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF ./F10B"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="F10C",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF ./F10C"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="F10D",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF ./F10D"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="F10E",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF ./F10E"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="F10F",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF ./F10F"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="F110",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF ./F110"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="F111",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF ./F111"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="F112",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF ./F112"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="F113",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF ./F113"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="F114",
-            size=size_11B,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
             0x90, 0x00, "Create EF ./F114"
         )
 
+
+def fs_flat_one_level_depth(client_config, folder_max:int, files_max:int):
+    """
+    one level nesting
+    """
+    _10_bytes  = "0004"
+
+    with create_client(**client_config) as client:
+        # Create MF
+        client.apdu_plain(CMD_CREATE(desc=FileType.DF, fid="3F00",
+            lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF", sec_domain_fid="4003"),
+            0x90, 0x00, "Create MF"
+        )
+
+        # iterably create a flat hierarchy
+        for folder_id in range(1, folder_max):
+            df_name = f"{folder_id:04x}"
+
+            # create a folder
+            client.apdu_plain(CMD_CREATE(desc=FileType.DF, fid=df_name,
+                lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF", sec_domain_fid="4003"),
+                0x90, 0x00, f"Create DF {df_name}"
+            )
+
+            for file_id in range(1, files_max):
+                ef_name = f"{file_id:04x}"
+                client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid=ef_name,
+                    size=_10_bytes, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+                    0x90, 0x00, f"Create EF {ef_name}"
+                )
+
+            # return to MF
+            client.apdu_plain(CMD_SELECT(CMD_SELECT.P1_BY_FID, "3F00"), 0x90, 0x00, "Select MF")
+
+
+def fs_flat_at_MF_level(client_config, files_max:int):
+    """
+    one level nesting
+    """
+    _10_bytes  = "0004"
+
+    with create_client(**client_config) as client:
+        # Create MF
+        client.apdu_plain(CMD_CREATE(desc=FileType.DF, fid="3F00",
+            lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF", sec_domain_fid="4003"),
+            0x90, 0x00, "Create MF"
+        )
+
+        for file_id in range(1, files_max):
+            ef_name = f"{file_id:04x}"
+            client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid=ef_name,
+                size=_10_bytes, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+                0x90, 0x00, f"Create EF {ef_name}"
+            )
 
 def main():
     # client_config = {"protocol": "uart", "port": "/dev/ttyUSB0", "baudrate": 9600}
     client_config = {"protocol": "udp", "host": "127.0.0.1", "port": 8485}
 
-    fs_XXL(client_config)
+    # fs_XXL(client_config)
+    # fs_flat_at_MF_level(client_config, 74)
+    fs_flat_one_level_depth(client_config, 54, 20)
     
 main()

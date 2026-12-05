@@ -77,10 +77,12 @@ iso_initialize(void)
 ISO_SW
 iso_create_file(Apdu* apdu)
 {
-	uint8_t* cdata     = &apdu->buffer[APDU_OFFSET_CDATA];
-	uint16_t cdata_len = apdu->header.len;
 	ISO_SW result      = SW_INCORRECT_P1P2;
 	INode inode;
+
+	INode* inode_array  = (INode*)va.sblk.inodes_start;
+	INode* curr_df      = (INode*)&inode_array[va.curr_dir.iNode];
+	FolderData* df_data = PTR_FolderData(curr_df);
 
 	do {
 		if (apdu->header.p1 != 0x00 || apdu->header.p2 != 0x00) {
@@ -93,9 +95,14 @@ iso_create_file(Apdu* apdu)
 			break;
 		}
 
+        // check that current folder has enough room to allocate for a file to be created
+        if ((va.sblk.inodes_count != 0x00) && (df_data->children_count >= DF_CHILDREN_LIST_LEN)) {
+            break;
+        }
+
 		memset((uint8_t*)&inode, 0x00, sizeof(INode));
 		
-		if ((result = hlp_parse_params(&inode, cdata, cdata_len)) != SW_OK) {
+		if ((result = hlp_parse_params(&inode, apdu)) != SW_OK) {
 			break;
 		}
 		
@@ -125,9 +132,8 @@ iso_select_by_name(const uint16_t fid)
 {
 	ISO_SW result = SW_UNKNOWN;
 
-	uint16_t idx       = va.curr_dir.iNode;
 	INode* inode_array = (INode*)va.sblk.inodes_start;
-	INode* currentDf   = (INode*)&inode_array[idx];
+	INode* currentDf   = (INode*)&inode_array[va.curr_dir.iNode];
 
 	do {
 		hlp_va_set_current_ef(&va, FID_RESERVED_1, FID_RESERVED_1);
@@ -260,9 +266,8 @@ iso_read_binary(Apdu* apdu)
 	ISO_SW   result    = SW_CMD_INCOMPATIBLE_WITH_FILE_STRUCT;
 	uint32_t offset    = (((uint16_t)apdu->header.p1 << 8) | ((uint16_t)apdu->header.p2 & 0x00FF));
 	
-	uint16_t idx       = va.curr_file.iNode;
 	INode* inode_array = (INode*)va.sblk.inodes_start;
-	INode* currentEf   = (INode*)&inode_array[idx];
+	INode* currentEf   = (INode*)&inode_array[va.curr_file.iNode];
 
 	do {
 		if (currentEf->desc[0] != ft_EF) {
@@ -288,9 +293,8 @@ iso_write_binary(Apdu* apdu)
 	ISO_SW   result    = SW_CMD_INCOMPATIBLE_WITH_FILE_STRUCT;
 	uint32_t offset    = (((uint16_t)apdu->header.p1 << 8) | ((uint16_t)apdu->header.p2 & 0x00FF));
 
-	uint16_t idx       = va.curr_file.iNode;
 	INode* inode_array = (INode*)va.sblk.inodes_start;
-	INode* currentEf   = (INode*)&inode_array[idx];
+	INode* currentEf   = (INode*)&inode_array[va.curr_file.iNode];
 
 	do {
 		if (currentEf->desc[0] != ft_EF) {

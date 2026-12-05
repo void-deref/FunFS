@@ -154,6 +154,7 @@ SW_list = {
     0x9000: "OK",
     0x6100: "Response bytes still available (ISO 7816)",
     0x6581: "Memory failure",
+    0x6582: "Memory full",
     0x6601: "STK: HANDLER OVERFLOW",
     0x6602: "STK: HANDLER NOT AVAILABLE",
     0x6603: "STK: UNAVAILABLE ELEMENT",

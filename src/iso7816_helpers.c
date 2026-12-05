@@ -260,18 +260,18 @@ parse_security_attributes(INode* node, uint8_t* data, uint32_t data_len)
 	return result;
 }
 
-ISO_SW hlp_parse_params(INode* inode, uint8_t* data, uint32_t data_len)
+ISO_SW hlp_parse_params(INode* inode, Apdu* apdu)
 {
 	ISO_SW result = SW_OK;
-	uint8_t* curr = data;
-	uint8_t* end  = data + data_len;
+	uint8_t* curr = &apdu->buffer[APDU_OFFSET_CDATA];;
+	uint8_t* end  = curr + apdu->header.len;
 
 	// 1. parse input string
 	do {
 		uint8_t tag = *curr++;
 		uint8_t len = *curr++;
 
-		if (tag != 0x62 || (len + 2 != data_len)) {
+		if (tag != 0x62 || (len + 2 != apdu->header.len)) {
 			result = SW_INCORRECT_PARAMS_IN_CDATA;
 			break;
 		}
@@ -405,26 +405,27 @@ add_record_to_parent(ValidityArea* va, INode* current)
 	// choose the parent depending on file type to be created:
 	// If we're about to create an EF, then we should start updating the 'size' field from current folder.
 	// Otherwise we need to proceed from parent folder.
-	uint16_t idx       = (current->desc[0] == ft_DF) ? va->parent_dir.iNode : va->curr_dir.iNode;
-	INode* inode_array = (INode*)va->sblk.inodes_start;
-	INode* currentDf   = (INode*)&inode_array[idx];
-	
+	uint16_t idx        = (current->desc[0] == ft_DF) ? va->parent_dir.iNode : va->curr_dir.iNode;
+	INode* inode_array  = (INode*)va->sblk.inodes_start;
+	INode* curr_df      = (INode*)&inode_array[idx];
+	FolderData* df_data = PTR_FolderData(curr_df);
 	do {
 		uint32_t count = 0;
 		
 		// get the 'count' of parent folder. It will be used as an index into 'entries' array
-		if ((result = hlp_read_data(df_children_count(currentDf), (uint8_t*)&count,  sizeof(uint32_t))) != SW_OK) {
+        count = df_data->children_count;
+        FileID new_record = {.iNode = va->sblk.inodes_count, .fid = current->fid};
+        // In the current DF's metadata block we need to write a record about a newly created file.
+        if ((result = hlp_write_data(
+                (uint32_t)&df_data->children_list[count++],
+                (uint8_t*)&new_record, sizeof(FileID))) != SW_OK) {
 			break;
 		}
-		
-		FileID newRecord = {.iNode = va->sblk.inodes_count, .fid = current->fid};
-		// write the record about a new child of current folder.
-		if ((result = hlp_write_data((uint32_t)&df_children_list(currentDf)[count++], (uint8_t*)&newRecord, sizeof(FileID))) != SW_OK) {
-			break;
-		}
-		
-		// update the 'count' of parent folder.
-		if ((result = hlp_write_data(df_children_count(currentDf), (uint8_t*)&count,  sizeof(uint32_t))) != SW_OK) {
+        
+        // update the 'count' of parent folder.
+		if ((result = hlp_write_data(
+                (uint32_t)&df_data->children_count,
+                (uint8_t*)&count, sizeof(uint32_t))) != SW_OK) {
 			break;
 		}
 

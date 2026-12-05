@@ -7,6 +7,8 @@
 
 /** pointer to the beginning of FolderData field. */
 #define df_children_count(expr) (uint32_t)&((FolderData*)expr->data)->children_count
+#define PTR_FolderData(df) ((FolderData*)df->data)
+
 /** pointer to the FolderData::children_list array */
 #define df_children_list(expr) ((FolderData*)expr->data)->children_list
 
@@ -14,7 +16,7 @@ void hlp_va_set_parent_df(ValidityArea* va, uint16_t fid, uint16_t node);
 void hlp_va_set_current_df(ValidityArea* va, uint16_t fid, uint16_t node);
 void hlp_va_set_current_ef(ValidityArea* va, uint16_t fid, uint16_t node);
 
-ISO_SW hlp_parse_params       (INode* inode, uint8_t* data, uint32_t data_len);
+ISO_SW hlp_parse_params       (INode* inode, Apdu* apdu);
 ISO_SW hlp_check_consistency  (INode* inode);
 ISO_SW hlp_allocate_data_block(ValidityArea* va, INode* inode);
 ISO_SW hlp_store_inode        (ValidityArea* va, INode* inode);

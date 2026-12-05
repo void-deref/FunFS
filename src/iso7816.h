@@ -126,7 +126,7 @@ typedef struct {
 } ValidityArea;
 
 #ifndef DF_CHILDREN_LIST_LEN
-#	define DF_CHILDREN_LIST_LEN 32
+#	define DF_CHILDREN_LIST_LEN 10
 #endif
 
 typedef struct {
