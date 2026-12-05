@@ -53,7 +53,7 @@ class CMD_CREATE(Command):
 
 
 def main():
-    with UDPServer("127.0.0.1", 8485) as udp:
+    with UDPClient("127.0.0.1", 8485) as udp:
         # udp.apdu_plain("00e0 0000" + lv_hex("62" + lv_hex("8201   38 8302 3F00 8A01   01 8D02 4003" + "8C" + lv_hex("6FFFFFFFFFFFFF") )),
         #     0x90, 0x00,
         #     "create MF"

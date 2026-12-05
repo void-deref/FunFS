@@ -45,32 +45,31 @@ typedef enum {
 #define LCS_DEACTIVATED 0x04
 #define LCS_TERMINATED  0x0F
 
-/** Access Mode Byte for DF */
+/** Access Mode Byte for DF (see ISO 78116-4, clause 9.3.2, table 17) */
 typedef struct {
 	uint8_t del_child: 1; // fildren are removable
 	uint8_t create_ef: 1; // files are allowed
 	uint8_t create_df: 1; // subdirs are allowed
-	uint8_t deactivate:1; // can be deavtivated
+	uint8_t deactivate:1; // can be deactivated
 	uint8_t activate:  1; // once deactivated, can be moved to 'activated' state again
-	uint8_t terminate: 1; // folder present but isn't usable
+	uint8_t terminate: 1; // termination (not usable anymore)
 	uint8_t removable: 1; // this folder can be deleted
 	uint8_t is_prop:   1; // proprietary coding of bits 7-4
 } amb_df;
 
-/** Access Mode Byte for EF */
+/** Access Mode Byte for EF (see ISO 78116-4, clause 9.3.2, table 18) */
 typedef struct {
 	uint8_t read:      1; // readable
 	uint8_t update:    1; // updatable
 	uint8_t write:     1; // writable
 	uint8_t deactivate:1; // can be deavtivated
 	uint8_t activate:  1; // once deactivated, can be moved to 'activated' state again
-	uint8_t terminate: 1; // file present but isn't usable
+	uint8_t terminate: 1; // termination (not usable anymore)
 	uint8_t removable: 1; // this file can be deleted
 	uint8_t is_prop:   1; // proprietary coding of bits 7-4
-	
 } amb_ef;
 
-/** Security Condition Byte */
+/** Security Condition Byte (see ISO 78116-4, clause 9.3.2, table 30) */
 typedef struct {
 	uint8_t seid:     4; // the SFI of Security Environment
 	uint8_t pin:      1; // PIN must be entered

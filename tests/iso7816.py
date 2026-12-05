@@ -1,0 +1,88 @@
+from utils import lv_hex, lv_list, bytes_to_hex
+from enum import IntEnum, StrEnum
+
+
+class InsType(IntEnum):
+    SELECT = 0xA4
+    READ   = 0xB0
+    WRITE  = 0xD0
+    CREATE = 0xE0
+
+
+class Command:
+    def __init__(self, cla:int, cmd_type:InsType, p1:int, p2:int):
+        self.cla = cla
+        self.ins = cmd_type
+        self.p1  = p1
+        self.p2  = p2
+        self.cmd = []
+
+    def _build_list(self):
+            return self.cmd
+    
+    def __getitem__(self, index):
+        return self._build_list()[index]
+    
+    def __len__(self):
+        return len(self._build_list())
+
+    def __repr__(self):
+        return bytes_to_hex(self._build_list())
+
+
+class CMD_SELECT(Command):
+    P1_BY_FID  = 0x00
+    P1_BY_PATH = 0x08
+    def __init__(self, p1:int, cdata:str|list):
+        super().__init__(0x00, InsType.SELECT, p1, 0x00)
+        self.cmd = [self.cla] + [self.ins] + [self.p1] + [self.p2] + lv_list(cdata)
+
+
+class SecAttr:
+    ALWAYS = 0x00
+    NEVER  = 0xFF
+    SET    = 0x01
+
+    def __init__(self):
+        self.amb:int
+
+
+class FileType(StrEnum):
+    EF = "0100"
+    LF = "0400"
+    DF = "38"
+
+class LCS(StrEnum):
+    INITIALIZED = "03"
+    ACTIVATED   = "05"
+    DEACTIVATED = "04"
+    TERMINATED  = "0F"
+
+class CMD_CREATE(Command):
+    def __init__(self,
+        desc:str=None,
+        fid:str =None,
+        size:str=None,
+        aid:str =None,
+        sfi:str =None,
+        lcs:str =None,
+        sec_attr:str=None,
+        sec_domain_fid:str =None):
+        
+        super().__init__(0x00, InsType.CREATE, 0x00, 0x00)
+        self.size = "80" + lv_hex(size) if size is not None else ""
+        self.desc = "82" + lv_hex(desc) if desc is not None else ""
+        self.fid  = "83" + lv_hex(fid)  if fid is not None else  ""
+        self.aid  = "84" + lv_hex(aid)  if aid is not None else  ""
+        self.sfi  = "88" + lv_hex(sfi)  if sfi is not None else  ""
+        self.lcs  = "8A" + lv_hex(lcs)  if lcs is not None else  ""
+        self.sec_attr       = "8C" + lv_hex(sec_attr) if sec_attr is not None else ""
+        self.sec_domain_fid = "8D" + lv_hex(sec_domain_fid) if sec_domain_fid is not None else ""
+
+        fcp_body = (
+            self.size + self.desc + self.fid +
+            self.aid + self.sfi + self.lcs +
+            self.sec_attr + self.sec_domain_fid
+        )
+        self.cmd = \
+            [self.cla] + [self.ins] + [self.p1] + [self.p2] + lv_list("62" + lv_hex(fcp_body))
