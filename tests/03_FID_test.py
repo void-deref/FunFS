@@ -18,9 +18,21 @@ def create_client(protocol: str, **kwargs) -> BaseClass:
     return client_cls(**kwargs)
 
 
+def test_create_EFs(client:BaseClass, files_max:int, sw1:int, sw2:int):
+    """
+    Create 20 EFs under MF
+    """
+    for file_id in range(1, files_max):
+        ef_name = f"3F{file_id:02x}"
+
+        client.apdu_plain(
+            CMD_CREATE(desc=FileType.EF, fid=ef_name,
+            size="0004", lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            sw1, sw2, f"Create EF {ef_name}"
+        )
+
 
 def main():
-    files_max = 22
     # client_config = {"protocol": "uart", "port": "COM3", "baudrate": 115200}
     client_config = {"protocol": "udp", "host": "127.0.0.1", "port": 8485}
 
@@ -31,19 +43,8 @@ def main():
             lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF", sec_domain_fid="4003"),
             0x90, 0x00, "Create MF"
         )
-
-        client.apdu_plain(
-            CMD_CREATE(desc=FileType.EF, fid="3F01",
-            size="000A", lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
-            0x90, 0x00, "Create EF 3F01"
-        )
-
-        client.apdu_plain(
-            CMD_CREATE(desc=FileType.EF, fid="3F01",
-            size="000A", lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
-            0x6A, 0x80, "Create EF 3F01"
-        )
+        test_create_EFs(client, 20, 0x90, 0x00)
+        test_create_EFs(client, 20, 0x6A, 0x80)
 
         client.apdu_plain(CMD_RESET_CARD(), 0x90, 0x00, "Reset memory")
-    
 main()
