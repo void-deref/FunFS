@@ -49,16 +49,16 @@ apdu_process(Apdu *apdu)
         {
             switch (apdu->header.ins)
             {
-            case APDU_INS_TERMINATE_CARD_USAGE:
-            {
-                sw = iso_reset_card(apdu);
-            }
-            break;
-            default:
-            {
-                sw = SW_INS_NOT_SUPPORTED;
-            }
-            break;
+                case APDU_INS_PROP_RESET_CARD:
+                {
+                    sw = iso_reset_card(apdu);
+                }
+                break;
+                default:
+                {
+                    sw = SW_INS_NOT_SUPPORTED;
+                }
+                break;
             }
         }
 

@@ -7,6 +7,7 @@ class InsType(IntEnum):
     READ   = 0xB0
     WRITE  = 0xD0
     CREATE = 0xE0
+    RESET  = 0xFE
 
 
 class Command:
@@ -15,8 +16,11 @@ class Command:
         self.ins = cmd_type
         self.p1  = p1
         self.p2  = p2
-        self.cmd = []
+        self.cmd = [self.cla] + [self.ins] + [self.p1] + [self.p2]
 
+    def append(self, value:int):
+        self.cmd.append(value)
+    
     def _build_list(self):
             return self.cmd
     
@@ -35,7 +39,7 @@ class CMD_SELECT(Command):
     P1_BY_PATH = 0x08
     def __init__(self, p1:int, cdata:str|list):
         super().__init__(0x00, InsType.SELECT, p1, 0x00)
-        self.cmd = [self.cla] + [self.ins] + [self.p1] + [self.p2] + lv_list(cdata)
+        self.cmd += lv_list(cdata)
 
 
 class SecAttr:
@@ -84,5 +88,9 @@ class CMD_CREATE(Command):
             self.aid + self.sfi + self.lcs +
             self.sec_attr + self.sec_domain_fid
         )
-        self.cmd = \
-            [self.cla] + [self.ins] + [self.p1] + [self.p2] + lv_list("62" + lv_hex(fcp_body))
+        self.cmd += lv_list("62" + lv_hex(fcp_body))
+
+
+class CMD_RESET_CARD(Command):
+    def __init__(self):
+        super().__init__(0x80, InsType.RESET, 0x00, 0x00)

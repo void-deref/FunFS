@@ -16,10 +16,12 @@ option(USE_DEBUG "Apply debugging flags" YES)
 option(BUILD_32BIT "Build 32-bit version" YES)
 
 add_compile_definitions(
-	"PAGE_SIZE=32"
+	"PAGE_SIZE=1024"
 	"PAGES_TOTAL=64"
-	"ITABLE_MEMORY_OCCUPATION_IN_PERCENTS=40"
-	"DF_CHILDREN_LIST_LEN=10"
+	"ITABLE_MEMORY_OCCUPATION_IN_PERCENTS=10"
+    # any folder occupies two records for 'parent' (..) and 'current' (.) folder records,
+    # thus we add another two records so user can create excactly up to 20 files.
+	"DF_CHILDREN_LIST_LEN=22"
 )
 
 #-------------------------- Compiler and linker flags
