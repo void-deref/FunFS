@@ -17,7 +17,7 @@ void hlp_va_set_current_df(ValidityArea* va, uint16_t fid, uint16_t node);
 void hlp_va_set_current_ef(ValidityArea* va, uint16_t fid, uint16_t node);
 
 ISO_SW hlp_parse_params       (INode* inode, Apdu* apdu);
-ISO_SW hlp_check_consistency  (INode* inode);
+ISO_SW hlp_check_consistency  (INode* inode, FolderData* df_data);
 ISO_SW hlp_allocate_data_block(ValidityArea* va, INode* inode);
 ISO_SW hlp_store_inode        (ValidityArea* va, INode* inode);
 

@@ -106,14 +106,14 @@ iso_create_file(Apdu* apdu)
 			break;
 		}
 		
-		if ((result = hlp_check_consistency(&inode)) != SW_OK) {
+		if ((result = hlp_check_consistency(&inode, df_data)) != SW_OK) {
 			break;
 		}
 
 		if ((result = hlp_allocate_data_block(&va, &inode)) != SW_OK) {
 			break;
 		}
-		if ((result = hlp_store_inode(&va, &inode)) != SW_OK) {
+        if ((result = hlp_store_inode(&va, &inode)) != SW_OK) {
 			break;
 		}
 

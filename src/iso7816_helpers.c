@@ -212,7 +212,7 @@ check_lf(INode* inode)
 }
 
 ISO_SW
-hlp_check_consistency(INode* inode)
+hlp_check_consistency(INode* inode, FolderData* df_data)
 {
 	ISO_SW result = SW_INCORRECT_PARAMS_IN_CDATA;
 
@@ -222,7 +222,29 @@ hlp_check_consistency(INode* inode)
 			inode->fid == FID_RESERVED_3) {
 			break;
 		}
-		
+		uint32_t total = 0;
+        uint32_t curr  = 0;
+
+        // at the FS initialization stage there is no DFs at all.
+        if ((uint32_t)df_data != 0xFFFFFFFF) {
+            total = df_data->children_count;
+            
+            // starting from the '.' (e.g. the current folder) go through the
+            // list of children to figure out whether here is a file with the
+            // same FID.
+            for (curr = 1; curr < total; ++curr) {
+                if (inode->fid == df_data->children_list[curr].fid) {
+                    break;
+                }
+            }
+            
+            // the value "<= total" indicates that the preivous loop
+            // found a matching inode.
+            if (curr < total) {
+                break;
+            }
+        }
+
         switch (inode->desc[0]) {
             case ft_EF: result = check_ef(inode); break;
             case ft_LF: result = check_lf(inode); break;
@@ -344,7 +366,7 @@ data_block_for_df(ValidityArea* va, INode* new_df_node)
 	do {
 		// Assigning 3F00 to some another file is forbidden.
 		if ((va->sblk.inodes_count != 0x00) && (new_df_node->fid == FID_MASTER_FILE)) {
-			result = SW_DF_NAME_ALREADY_EXISTS;
+			result = SW_3F00_IS_RESERVED;
 			break;
 		}
 
@@ -468,7 +490,7 @@ update_parent_size(ValidityArea* va, INode* current)
 ISO_SW
 hlp_allocate_data_block(ValidityArea* va, INode* inode)
 {
-	ISO_SW result = SW_OK;
+	ISO_SW result = SW_MEMORY_FAILURE;
 	FileType type = inode->desc[0];
 	
 	do {
@@ -480,8 +502,6 @@ hlp_allocate_data_block(ValidityArea* va, INode* inode)
 			result = data_block_for_df(va, inode);
 		} else if (type == ft_EF) {
 			result = data_block_for_ef(va, inode);
-		} else {
-			break;
 		}
 
 		if (result != SW_OK)

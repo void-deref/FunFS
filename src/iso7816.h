@@ -13,7 +13,9 @@ typedef enum {
 	SW_INCORRECT_PARAMS_IN_CDATA         = 0x6A80,
 	SW_FUNCTION_NOT_SUPPORTED            = 0x6A81,
 	SW_FILE_NOT_FOUND                    = 0x6A82,
+    SW_WRONG_FID                         = 0x6A83,
 	SW_NOT_ENOUGH_MEMORY_IN_FILE         = 0x6A84,
+    SW_3F00_IS_RESERVED                  = 0x6A85,
 	SW_INCORRECT_P1P2                    = 0x6A86,
 	SW_NC_INCONSISTENT_WITH_P1P2         = 0x6A87, // Nc - number of bytes
 	SW_DATA_NOT_FOUND                    = 0x6A88,
