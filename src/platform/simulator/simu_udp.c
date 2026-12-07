@@ -1,5 +1,4 @@
 #include "simu_udp.h"
-#include "flash_emu.h"
 #include "debug.h"
 
 #include <stdio.h>

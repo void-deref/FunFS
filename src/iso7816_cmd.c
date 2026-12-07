@@ -1,7 +1,7 @@
 #include "iso7816_cmd.h"
 #include "iso7816_helpers.h"
 
-#include "simulator/flash_emu.h"
+#include "flash.h"
 #include "simulator/debug.h"
 
 #include <string.h>
@@ -320,7 +320,7 @@ iso_write_binary(Apdu* apdu)
 ISO_SW
 iso_reset_card(Apdu* apdu)
 {
-	uint16_t* emu_ptr = mm_get_flash_emu();
+	uint16_t* emu_ptr = mm_get_start_address();
 	
 	memset((uint8_t*)emu_ptr, 0xFF, FLASH_SIZE_TOTAL);
 

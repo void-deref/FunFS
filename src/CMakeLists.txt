@@ -2,9 +2,10 @@ add_library(${FUNFS_SRC}
 	iso7816_apdu.c
 	iso7816_cmd.c
 	iso7816_helpers.c
+    flash.c
 )
 
 target_include_directories(${FUNFS_SRC}
 	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
-	PUBLIC ${PROJECT_SOURCE_DIR}/src/platform
+	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/platform
 )

@@ -4,7 +4,6 @@
 #include "iso7816_cmd.h"
 #include <string.h>
 #include <stdio.h>
-#include "flash_emu.h"
 #include <stdint.h>
 
 void dbg_print_inode(INode *node);

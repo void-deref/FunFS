@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 #include "iso7816.h"
-#include "debug.h"
+#include "simulator/debug.h"
 
 #ifndef PAGE_SIZE
     #define PAGE_SIZE 1024
@@ -53,6 +53,6 @@ mm_Result mm_read(uint32_t offset, uint8_t *byte);
 mm_Result mm_rewrite_page(uint32_t start_page, uint32_t data_start_addr, uint8_t *data, uint32_t len);
 
 uint32_t mm_get_available_memory(void);
-uint16_t *mm_get_flash_emu(void);
+uint16_t *mm_get_start_address(void);
 
 #endif /* FUNFS_FLASH_EMU_H */

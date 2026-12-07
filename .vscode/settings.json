@@ -5,7 +5,7 @@
 		"*.l": "plaintext",
 		"*.y": "plaintext",
 		"funfs.h": "c",
-		"flash_emu.h": "c",
+		"flash.h": "c",
 		"string.h": "c",
 		"stdint.h": "c"
 	}

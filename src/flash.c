@@ -1,8 +1,8 @@
 #include <signal.h>
-#include "flash_emu.h"
+#include "flash.h"
 
 static uint16_t page_ram[PAGE_SIZE / 2];
-static uint16_t flash_emu[FLASH_SIZE_TOTAL / 2]; // __attribute__((aligned(PAGE_SIZE)));
+static uint16_t flash_start_address[FLASH_SIZE_TOTAL / 2]; // __attribute__((aligned(PAGE_SIZE)));
 
 /**Page-aligned first address.
  * This solution resembles a real hardware: usually we use a first available page after
@@ -16,9 +16,9 @@ static uint32_t nvm_end = 0x00;
 static int32_t available_memory = 0x00;
 
 uint16_t *
-mm_get_flash_emu(void)
+mm_get_start_address(void)
 {
-    return flash_emu;
+    return flash_start_address;
 }
 
 uint32_t
@@ -33,12 +33,12 @@ mm_get_available_memory(void)
 void
 mm_set_nvm_boundaries(ValidityArea* va)
 {
-    memset((uint8_t *)flash_emu, 0xFF, FLASH_SIZE_TOTAL);
-    nvm_begin = PAGE_CEIL((uint32_t)flash_emu);
-    nvm_end   = (uint32_t)flash_emu + FLASH_SIZE_TOTAL;
+    memset((uint8_t *)flash_start_address, 0xFF, FLASH_SIZE_TOTAL);
+    nvm_begin = PAGE_CEIL((uint32_t)flash_start_address);
+    nvm_end   = (uint32_t)flash_start_address + FLASH_SIZE_TOTAL;
 
     // initially available memory
-    available_memory = FLASH_SIZE_TOTAL - (nvm_begin - (uint32_t)flash_emu);
+    available_memory = FLASH_SIZE_TOTAL - (nvm_begin - (uint32_t)flash_start_address);
     va->sblk_offset  = nvm_begin + sizeof(block_t);
 
     DBG_PRINT_VARG(
@@ -56,7 +56,7 @@ mm_set_nvm_boundaries(ValidityArea* va)
         PAGES_TOTAL,
         sizeof(page_ram),
 
-        (uint32_t)flash_emu,
+        (uint32_t)flash_start_address,
         nvm_begin,
         nvm_end)
 }
