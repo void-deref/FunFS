@@ -77,7 +77,7 @@ iso_initialize(void)
 ISO_SW
 iso_create_file(Apdu* apdu)
 {
-	ISO_SW result      = SW_INCORRECT_P1P2;
+	ISO_SW result = SW_OK;
 	INode inode;
 
 	INode* inode_array  = (INode*)va.sblk.inodes_start;
@@ -86,10 +86,11 @@ iso_create_file(Apdu* apdu)
 
 	do {
 		if (apdu->header.p1 != 0x00 || apdu->header.p2 != 0x00) {
+            result = SW_INCORRECT_P1P2;
 			break;
 		}
 
-		result = SW_MEMORY_FULL;
+        result = SW_MEMORY_FULL;
 		// we cant't create more than 'inodes_capacity' files.
 		if (va.sblk.inodes_count >= va.sblk.inodes_capacity) {
 			break;
@@ -110,21 +111,20 @@ iso_create_file(Apdu* apdu)
             break;
         }
 
-		if ((result = hlp_check_consistency(&inode)) != SW_OK) {
+		if ((result = hlp_check_params(&inode)) != SW_OK) {
 			break;
 		}
 
-		if ((result = hlp_allocate_data_block(&va, &inode)) != SW_OK) {
-			break;
-		}
+        if ((result = hlp_allocate_data_block(&va, &inode)) != SW_OK) {
+            break;
+        }
 
         if ((result = hlp_store_inode(&va, &inode)) != SW_OK) {
-			break;
+            break;
 		}
 
 		DBG_PRINT_SUPERBLOCK(&va)
 		DBG_PRINT_INODE(&inode)
-		result = SW_OK;
 	} while (0);
 	
 	DBG_PRINT_VARG("available memory: %d\n\n", DBG_GET_AVAIL_MEMORY());

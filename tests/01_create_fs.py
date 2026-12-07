@@ -27,6 +27,9 @@ def fs_XXL(client_config):
     # size_32KB = "7FFF"
 
     with create_client(**client_config) as client:
+
+        client.apdu_plain(CMD_RESET_CARD(), 0x90, 0x00, "Reset memory")
+        
         # level 0
         client.apdu_plain(CMD_CREATE(desc=FileType.DF, fid="3F00",
             lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF", sec_domain_fid="4003"),

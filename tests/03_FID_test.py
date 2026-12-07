@@ -37,6 +37,9 @@ def main():
     client_config = {"protocol": "udp", "host": "127.0.0.1", "port": 8485}
 
     with create_client(**client_config) as client:
+
+        client.apdu_plain(CMD_RESET_CARD(), 0x90, 0x00, "Reset memory")
+        
         # Create MF
         client.apdu_plain(
             CMD_CREATE(desc=FileType.DF, fid="3F00",
@@ -46,5 +49,4 @@ def main():
         test_create_EFs(client, 20, 0x90, 0x00)
         test_create_EFs(client, 20, 0x6A, 0x8A)
 
-        client.apdu_plain(CMD_RESET_CARD(), 0x90, 0x00, "Reset memory")
 main()

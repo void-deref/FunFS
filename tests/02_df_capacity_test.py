@@ -25,6 +25,9 @@ def test_mf_20_EF(client_config, files_max:int):
     _10_bytes  = "0004"
 
     with create_client(**client_config) as client:
+
+        client.apdu_plain(CMD_RESET_CARD(), 0x90, 0x00, "Reset memory")
+
         # Create MF
         client.apdu_plain(
             CMD_CREATE(desc=FileType.DF, fid="3F00",
@@ -46,8 +49,6 @@ def test_mf_20_EF(client_config, files_max:int):
                 sw1, sw2, f"Create EF {ef_name}"
             )
 
-        client.apdu_plain(CMD_RESET_CARD(), 0x90, 0x00, "Reset memory")
-
 
 def test_mf_20_DF(client_config, files_max:int):
     """
@@ -56,6 +57,9 @@ def test_mf_20_DF(client_config, files_max:int):
     _10_bytes  = "0004"
 
     with create_client(**client_config) as client:
+
+        client.apdu_plain(CMD_RESET_CARD(), 0x90, 0x00, "Reset memory")
+
         # Create MF
         client.apdu_plain(
             CMD_CREATE(desc=FileType.DF, fid="3F00",
@@ -78,7 +82,6 @@ def test_mf_20_DF(client_config, files_max:int):
             )
             
             client.apdu_plain(CMD_SELECT(CMD_SELECT.P1_BY_PATH, "3F00"), 0x90, 0x00, "Select MF")
-        client.apdu_plain(CMD_RESET_CARD(), 0x90, 0x00, "Reset memory")
 
 
 def test_mf_7_df_20_EF(client_config, df_total, ef_total:int):
@@ -89,6 +92,9 @@ def test_mf_7_df_20_EF(client_config, df_total, ef_total:int):
     _10_bytes  = "0004"
    
     with create_client(**client_config) as client:
+        
+        client.apdu_plain(CMD_RESET_CARD(), 0x90, 0x00, "Reset memory")
+
         # Create MF
         client.apdu_plain(
             CMD_CREATE(desc=FileType.DF, fid="3F00",
@@ -137,8 +143,6 @@ def test_mf_7_df_20_EF(client_config, df_total, ef_total:int):
             else:
                 ef_sw1 = 0x90
                 ef_sw2 = 0x00
-            
-        client.apdu_plain(CMD_RESET_CARD(), 0x90, 0x00, "Reset memory")
 
 
 def test_nesting_7_df_20_EF(client_config, df_total, ef_total:int):
@@ -149,6 +153,9 @@ def test_nesting_7_df_20_EF(client_config, df_total, ef_total:int):
     _10_bytes  = "0004"
    
     with create_client(**client_config) as client:
+        
+        client.apdu_plain(CMD_RESET_CARD(), 0x90, 0x00, "Reset memory")
+
         # Create MF
         client.apdu_plain(
             CMD_CREATE(desc=FileType.DF, fid="3F00",
@@ -196,8 +203,6 @@ def test_nesting_7_df_20_EF(client_config, df_total, ef_total:int):
             else:
                 ef_sw1 = 0x90
                 ef_sw2 = 0x00
-            
-        client.apdu_plain(CMD_RESET_CARD(), 0x90, 0x00, "Reset memory")
 
 
 def main():
@@ -208,5 +213,6 @@ def main():
     test_mf_20_DF(client_config, 22)
     test_mf_7_df_20_EF(client_config, 9, 22)
     test_nesting_7_df_20_EF(client_config, 9, 20)
-    
+
+
 main()

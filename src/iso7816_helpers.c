@@ -212,7 +212,7 @@ check_lf(INode* inode)
 }
 
 ISO_SW
-hlp_check_consistency(INode* inode)
+hlp_check_params(INode* inode)
 {
 	ISO_SW result = SW_INCORRECT_PARAMS_IN_CDATA;
 
@@ -527,10 +527,11 @@ hlp_allocate_data_block(ValidityArea* va, INode* inode)
 ISO_SW
 hlp_store_inode(ValidityArea* va, INode* inode)
 {
-	ISO_SW result = mm_Err;
+	ISO_SW result = SW_OK;
 
 	do {
 		INode* inode_array = (INode*)va->sblk.inodes_start;
+        // store the newly created INode in INode table
 		if ((result = hlp_write_data((uint32_t)&inode_array[va->sblk.inodes_count], (uint8_t*)inode, sizeof(INode))) != SW_OK) {
 			break;
 		}
