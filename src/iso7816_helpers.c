@@ -212,7 +212,7 @@ check_lf(INode* inode)
 }
 
 ISO_SW
-hlp_check_consistency(INode* inode, FolderData* df_data)
+hlp_check_consistency(INode* inode, FolderData* folder_data)
 {
 	ISO_SW result = SW_INCORRECT_PARAMS_IN_CDATA;
 
@@ -222,23 +222,22 @@ hlp_check_consistency(INode* inode, FolderData* df_data)
 			inode->fid == FID_RESERVED_3) {
 			break;
 		}
-		uint32_t total = 0;
-        uint32_t curr  = 0;
-
+        
         // at the FS initialization stage there is no DFs at all.
-        if ((uint32_t)df_data != 0xFFFFFFFF) {
-            total = df_data->children_count;
-            
+        if ((uint32_t)folder_data != 0xFFFFFFFF) {
             // starting from the '.' (e.g. the current folder) go through the
             // list of children to figure out whether here is a file with the
             // same FID.
+            uint32_t curr         = 0;
+            uint32_t total        = folder_data->children_count;
+            FileID* children_list = folder_data->children_list;
             for (curr = 1; curr < total; ++curr) {
-                if (inode->fid == df_data->children_list[curr].fid) {
+                if (inode->fid == children_list[curr].fid) {
                     break;
                 }
             }
             
-            // the value "<= total" indicates that the preivous loop
+            // the value "< total" indicates that the preivous loop
             // found a matching inode.
             if (curr < total) {
                 break;
@@ -430,23 +429,23 @@ add_record_to_parent(ValidityArea* va, INode* current)
 	uint16_t idx        = (current->desc[0] == ft_DF) ? va->parent_dir.iNode : va->curr_dir.iNode;
 	INode* inode_array  = (INode*)va->sblk.inodes_start;
 	INode* curr_df      = (INode*)&inode_array[idx];
-	FolderData* df_data = PTR_FolderData(curr_df);
+	FolderData* folder_data = PTR_FolderData(curr_df);
 	do {
 		uint32_t count = 0;
 		
 		// get the 'count' of parent folder. It will be used as an index into 'entries' array
-        count = df_data->children_count;
+        count = folder_data->children_count;
         FileID new_record = {.iNode = va->sblk.inodes_count, .fid = current->fid};
         // In the current DF's metadata block we need to write a record about a newly created file.
         if ((result = hlp_write_data(
-                (uint32_t)&df_data->children_list[count++],
+                (uint32_t)&folder_data->children_list[count++],
                 (uint8_t*)&new_record, sizeof(FileID))) != SW_OK) {
 			break;
 		}
         
         // update the 'count' of parent folder.
 		if ((result = hlp_write_data(
-                (uint32_t)&df_data->children_count,
+                (uint32_t)&folder_data->children_count,
                 (uint8_t*)&count, sizeof(uint32_t))) != SW_OK) {
 			break;
 		}

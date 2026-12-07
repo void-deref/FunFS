@@ -82,7 +82,7 @@ iso_create_file(Apdu* apdu)
 
 	INode* inode_array  = (INode*)va.sblk.inodes_start;
 	INode* curr_df      = (INode*)&inode_array[va.curr_dir.iNode];
-	FolderData* df_data = PTR_FolderData(curr_df);
+	FolderData* curr_df_data = PTR_FolderData(curr_df);
 
 	do {
 		if (apdu->header.p1 != 0x00 || apdu->header.p2 != 0x00) {
@@ -96,7 +96,7 @@ iso_create_file(Apdu* apdu)
 		}
 
         // check that current folder has enough room to allocate for a file to be created
-        if ((va.sblk.inodes_count != 0x00) && (df_data->children_count >= DF_CHILDREN_LIST_LEN)) {
+        if ((va.sblk.inodes_count != 0x00) && (curr_df_data->children_count >= DF_CHILDREN_LIST_LEN)) {
             break;
         }
 
@@ -106,7 +106,7 @@ iso_create_file(Apdu* apdu)
 			break;
 		}
 		
-		if ((result = hlp_check_consistency(&inode, df_data)) != SW_OK) {
+		if ((result = hlp_check_consistency(&inode, curr_df_data)) != SW_OK) {
 			break;
 		}
 
