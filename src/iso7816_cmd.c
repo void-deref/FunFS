@@ -106,7 +106,7 @@ iso_create_file(Apdu* apdu)
 			break;
 		}
 		
-        if ((result = hlp_check_fid(&inode, curr_df_data)) != SW_OK) {
+        if ((result = hlp_check_fid(&inode, curr_df_data, &va)) != SW_OK) {
             break;
         }
 

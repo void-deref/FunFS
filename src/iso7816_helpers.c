@@ -228,12 +228,18 @@ hlp_check_consistency(INode* inode)
 }
 
 ISO_SW
-hlp_check_fid(INode* inode, FolderData* folder_data)
+hlp_check_fid(INode* inode, FolderData* folder_data, ValidityArea* va)
 {
     ISO_SW result = SW_OK;
 
     do {
         if (inode->fid == FID_RESERVED_1 || inode->fid == FID_RESERVED_2 || inode->fid == FID_RESERVED_3) {
+            result = SW_WRONG_FID;
+			break;
+		}
+
+        // the first file must be of type MF.
+		if ((va->sblk.inodes_count != 0x00) && (inode->fid == FID_MASTER_FILE)) {
             result = SW_WRONG_FID;
 			break;
 		}
@@ -367,12 +373,6 @@ data_block_for_df(ValidityArea* va, INode* new_df_node)
 	ISO_SW result = SW_OK;
 
 	do {
-		// Assigning 3F00 to some another file is forbidden.
-		if ((va->sblk.inodes_count != 0x00) && (new_df_node->fid == FID_MASTER_FILE)) {
-			result = SW_3F00_IS_RESERVED;
-			break;
-		}
-
 		// The size of DF is defined at compilation stage
 		new_df_node->size = sizeof(FolderData);
 		// allocate a data block for the newly created DF
@@ -497,10 +497,6 @@ hlp_allocate_data_block(ValidityArea* va, INode* inode)
 	FileType type = inode->desc[0];
 	
 	do {
-		// the first file must be of type MF.
-		if ((va->sblk.inodes_count == 0x00) && (inode->fid != FID_MASTER_FILE)) {
-			break;
-		}
 		if (type == ft_DF) {
 			result = data_block_for_df(va, inode);
 		} else if (type == ft_EF) {
