@@ -212,39 +212,12 @@ check_lf(INode* inode)
 }
 
 ISO_SW
-hlp_check_consistency(INode* inode, FolderData* folder_data)
+hlp_check_consistency(INode* inode)
 {
 	ISO_SW result = SW_INCORRECT_PARAMS_IN_CDATA;
 
 	do {
-		if (inode->fid == FID_RESERVED_1 ||
-			inode->fid == FID_RESERVED_2 ||
-			inode->fid == FID_RESERVED_3) {
-			break;
-		}
-        
-        // at the FS initialization stage there is no DFs at all.
-        if ((uint32_t)folder_data != 0xFFFFFFFF) {
-            // starting from the '.' (e.g. the current folder) go through the
-            // list of children to figure out whether here is a file with the
-            // same FID.
-            uint32_t curr         = 0;
-            uint32_t total        = folder_data->children_count;
-            FileID* children_list = folder_data->children_list;
-            for (curr = 1; curr < total; ++curr) {
-                if (inode->fid == children_list[curr].fid) {
-                    break;
-                }
-            }
-            
-            // the value "< total" indicates that the preivous loop
-            // found a matching inode.
-            if (curr < total) {
-                break;
-            }
-        }
-
-        switch (inode->desc[0]) {
+		switch (inode->desc[0]) {
             case ft_EF: result = check_ef(inode); break;
             case ft_LF: result = check_lf(inode); break;
             case ft_DF: result = check_df(inode); break;
@@ -252,6 +225,37 @@ hlp_check_consistency(INode* inode, FolderData* folder_data)
 	} while (0);
 
 	return result;
+}
+
+ISO_SW
+hlp_check_fid(INode* inode, FolderData* folder_data)
+{
+    ISO_SW result = SW_OK;
+
+    do {
+        if (inode->fid == FID_RESERVED_1 || inode->fid == FID_RESERVED_2 || inode->fid == FID_RESERVED_3) {
+            result = SW_WRONG_FID;
+			break;
+		}
+
+        // at the FS initialization stage there is no DFs at all.
+        if ((uint32_t)folder_data == 0xFFFFFFFF) {
+            break;
+        }
+        // starting from the '.' (i.e. current folder) go through the
+        // list of children to figure out whether there is a file with the
+        // same FID.
+        uint32_t curr         = 0;
+        uint32_t total        = folder_data->children_count;
+        FileID* children_list = folder_data->children_list;
+        for (curr = 1; curr < total; ++curr) {
+            if (inode->fid == children_list[curr].fid) {
+                result = SW_FILE_ALREADY_EXISTS;
+                break;
+            }
+        }
+    } while (0);
+    return result;
 }
 
 static ISO_SW

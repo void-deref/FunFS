@@ -44,7 +44,7 @@ def main():
             0x90, 0x00, "Create MF"
         )
         test_create_EFs(client, 20, 0x90, 0x00)
-        test_create_EFs(client, 20, 0x6A, 0x80)
+        test_create_EFs(client, 20, 0x6A, 0x8A)
 
         client.apdu_plain(CMD_RESET_CARD(), 0x90, 0x00, "Reset memory")
 main()

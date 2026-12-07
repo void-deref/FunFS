@@ -19,8 +19,7 @@ typedef enum {
 	SW_INCORRECT_P1P2                    = 0x6A86,
 	SW_NC_INCONSISTENT_WITH_P1P2         = 0x6A87, // Nc - number of bytes
 	SW_DATA_NOT_FOUND                    = 0x6A88,
-	SW_FILE_ALREADY_EXISTS               = 0x6A89,
-	SW_DF_NAME_ALREADY_EXISTS            = 0x6A8A,
+	SW_FILE_ALREADY_EXISTS               = 0x6A8A,
 	SW_PROPRIETARY_FORMAT_NOT_SUPPORTED  = 0x6A8B,
 	SW_INS_NOT_SUPPORTED                 = 0x6D00,
 	SW_CLA_NOT_SUPPORTED                 = 0x6E00,

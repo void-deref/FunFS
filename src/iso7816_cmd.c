@@ -96,7 +96,7 @@ iso_create_file(Apdu* apdu)
 		}
 
         // check that current folder has enough room to allocate for a file to be created
-        if ((va.sblk.inodes_count != 0x00) && (curr_df_data->children_count >= DF_CHILDREN_LIST_LEN)) {
+        if (((uint32_t)curr_df_data != 0xFFFFFFFF) && (curr_df_data->children_count >= DF_CHILDREN_LIST_LEN)) {
             break;
         }
 
@@ -106,13 +106,18 @@ iso_create_file(Apdu* apdu)
 			break;
 		}
 		
-		if ((result = hlp_check_consistency(&inode, curr_df_data)) != SW_OK) {
+        if ((result = hlp_check_fid(&inode, curr_df_data)) != SW_OK) {
+            break;
+        }
+
+		if ((result = hlp_check_consistency(&inode)) != SW_OK) {
 			break;
 		}
 
 		if ((result = hlp_allocate_data_block(&va, &inode)) != SW_OK) {
 			break;
 		}
+
         if ((result = hlp_store_inode(&va, &inode)) != SW_OK) {
 			break;
 		}

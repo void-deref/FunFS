@@ -22,7 +22,6 @@ dbg_sw sw_list[] = {
     {.name = "SW_NC_INCONSISTENT_WITH_P1P2", .value = SW_NC_INCONSISTENT_WITH_P1P2},
     {.name = "SW_DATA_NOT_FOUND", .value = SW_DATA_NOT_FOUND},
     {.name = "SW_FILE_ALREADY_EXISTS", .value = SW_FILE_ALREADY_EXISTS},
-    {.name = "SW_DF_NAME_ALREADY_EXISTS", .value = SW_DF_NAME_ALREADY_EXISTS},
     {.name = "SW_INS_NOT_SUPPORTED", .value = SW_INS_NOT_SUPPORTED},
     {.name = "SW_CLA_NOT_SUPPORTED", .value = SW_CLA_NOT_SUPPORTED},
     {.name = "SW_UNKNOWN", .value = SW_UNKNOWN},
