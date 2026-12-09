@@ -2,7 +2,7 @@
 #include "flash_simu.h"
 
 static uint16_t page_ram[PAGE_SIZE / 2];
-static uint16_t flash_start_address[FLASH_SIZE_TOTAL / 2]; // __attribute__((aligned(PAGE_SIZE)));
+static uint16_t _flash_start_address[FLASH_SIZE_TOTAL / 2]; // __attribute__((aligned(PAGE_SIZE)));
 
 /**Page-aligned first address.
  * This solution resembles a real hardware: usually we use a first available page after
@@ -18,7 +18,7 @@ static int32_t available_memory = 0x00;
 uint16_t *
 mm_get_start_address(void)
 {
-    return flash_start_address;
+    return _flash_start_address;
 }
 
 uint32_t
@@ -33,12 +33,12 @@ mm_get_available_memory(void)
 void
 mm_set_nvm_boundaries(ValidityArea* va)
 {
-    memset((uint8_t *)flash_start_address, 0xFF, FLASH_SIZE_TOTAL);
-    nvm_begin = PAGE_CEIL((uint32_t)flash_start_address);
-    nvm_end   = (uint32_t)flash_start_address + FLASH_SIZE_TOTAL;
+    memset((uint8_t *)_flash_start_address, 0xFF, FLASH_SIZE_TOTAL);
+    nvm_begin = PAGE_CEIL((uint32_t)_flash_start_address);
+    nvm_end   = (uint32_t)_flash_start_address + FLASH_SIZE_TOTAL;
 
     // initially available memory
-    available_memory = FLASH_SIZE_TOTAL - (nvm_begin - (uint32_t)flash_start_address);
+    available_memory = FLASH_SIZE_TOTAL - (nvm_begin - (uint32_t)_flash_start_address);
     va->sblk_offset  = nvm_begin + sizeof(block_t);
 
     DBG_PRINT_VARG(
@@ -55,7 +55,7 @@ mm_set_nvm_boundaries(ValidityArea* va)
         PAGES_TOTAL,
         sizeof(page_ram),
 
-        (uint32_t)flash_start_address,
+        (uint32_t)_flash_start_address,
         nvm_begin,
         nvm_end)
 }
@@ -138,7 +138,7 @@ mm_allocate(uint16_t size)
 mm_Result
 mm_write(uint32_t offset, uint16_t half_word)
 {
-    mm_Result result = mm_writeErr;
+    mm_Result result = err_write;
     uint32_t temp = offset;
     uint16_t *ptr = (uint16_t *)nvm_begin;
 
@@ -168,7 +168,7 @@ mm_write(uint32_t offset, uint16_t half_word)
             break;
         }
         ptr[offset] = half_word;
-        result = mm_Ok;
+        result = okay;
 
     } while (0);
 
@@ -178,7 +178,7 @@ mm_write(uint32_t offset, uint16_t half_word)
 mm_Result
 mm_read(uint32_t offset, uint8_t *byte)
 {
-    mm_Result result = mm_readErr;
+    mm_Result result = err_read;
     uint8_t *ptr = (uint8_t *)nvm_begin;
     
     do {
@@ -194,7 +194,7 @@ mm_read(uint32_t offset, uint8_t *byte)
         offset = (offset - nvm_begin);
 
         *byte = ptr[offset];
-        result = mm_Ok;
+        result = okay;
     } while (0);
 
     return result;
@@ -203,7 +203,7 @@ mm_read(uint32_t offset, uint8_t *byte)
 static mm_Result
 clear_page(uint32_t offset)
 {
-    mm_Result result = mm_pageEraseErr;
+    mm_Result result = err_page_erase;
     uint16_t *ptr    = (uint16_t *)nvm_begin;
 
     do {
@@ -222,7 +222,7 @@ clear_page(uint32_t offset)
         for (uint16_t i = 0; i < PAGE_SIZE / 2; ++i) {
             ptr[offset + i] = 0xFFFF;
         }
-        result = mm_Ok;
+        result = okay;
     } while (0);
 
     return result;
@@ -238,7 +238,7 @@ clear_page(uint32_t offset)
 static mm_Result
 rewrite_next_page(const uint32_t page_addr, const uint32_t data_addr, uint8_t *data, uint32_t len)
 {
-    mm_Result result = mm_Ok;
+    mm_Result result = okay;
     uint8_t byte = 0;
     uint8_t *page_u8 = (uint8_t *)page_ram;
 
@@ -247,14 +247,14 @@ rewrite_next_page(const uint32_t page_addr, const uint32_t data_addr, uint8_t *d
     do {
         // 1. copy all data from flash to ram
         for (uint32_t i = 0; i < PAGE_SIZE; ++i) {
-            if ((result = mm_read(page_addr + i, &byte)) != mm_Ok) {
+            if ((result = mm_read(page_addr + i, &byte)) != okay) {
                 break;
             }
 
             page_u8[i] = byte;
         }
 
-        if (result != mm_Ok) {
+        if (result != okay) {
             break;
         }
 
@@ -264,13 +264,13 @@ rewrite_next_page(const uint32_t page_addr, const uint32_t data_addr, uint8_t *d
         }
 
         // 3. clear page
-        if ((result = clear_page(page_addr)) != mm_Ok) {
+        if ((result = clear_page(page_addr)) != okay) {
             break;
         }
 
         // 4. update entire page
         for (uint32_t src = 0, dst = 0; dst < PAGE_SIZE; ++src, dst += 2) {
-            if ((result = mm_write(page_addr + dst, page_ram[src])) != mm_Ok) {
+            if ((result = mm_write(page_addr + dst, page_ram[src])) != okay) {
                 break;
             }
         }
@@ -287,7 +287,7 @@ rewrite_next_page(const uint32_t page_addr, const uint32_t data_addr, uint8_t *d
 mm_Result
 mm_rewrite_page(uint32_t start_page, uint32_t data_start_addr, uint8_t *data, uint32_t len)
 {
-    mm_Result result = mm_Ok;
+    mm_Result result = okay;
     uint8_t *data_ptr = data;
     uint32_t portion = 0;
 

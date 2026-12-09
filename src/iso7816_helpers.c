@@ -54,7 +54,7 @@ hlp_read_data(uint32_t offset, uint8_t* data, uint32_t len)
 
 	for (uint32_t i = 0; i < len; ++i) {
 
-		if (mm_read(offset + i, &byte) != mm_Ok) {
+		if (mm_read(offset + i, &byte) != okay) {
 			result = SW_MEMORY_FAILURE;
 			break;
 		}
@@ -77,7 +77,7 @@ hlp_write_data(uint32_t offset, uint8_t* data, uint32_t len)
 		
 		// 1. check if an area we're about to write into is clear or not
 		for (uint32_t i = 0; i < len; ++i) {
-			if (mm_read(offset + i, &byte) != mm_Ok) {
+			if (mm_read(offset + i, &byte) != okay) {
 				result = SW_MEMORY_FAILURE;
 				break;
 			}
@@ -94,7 +94,7 @@ hlp_write_data(uint32_t offset, uint8_t* data, uint32_t len)
 		// 2.1. If even a byte isn't clear, then call mm_rewrite_page()
 		if (byte != 0xFF) {
 			uint32_t start_page = PAGE_ALIGN(offset);
-			if (mm_rewrite_page(start_page, offset, data, len) != mm_Ok) {
+			if (mm_rewrite_page(start_page, offset, data, len) != okay) {
 				result = SW_MEMORY_FAILURE;
 				break;
 			}
@@ -110,7 +110,7 @@ hlp_write_data(uint32_t offset, uint8_t* data, uint32_t len)
 				half_word |= (uint16_t)data[i    ] & 0x00FF;
 				half_word |= (uint16_t)data[i + 1] << 8;
 
-				if (mm_write(offset + i, half_word) != mm_Ok) {
+				if (mm_write(offset + i, half_word) != okay) {
 					result = SW_MEMORY_FAILURE;
 					break;
 				}
@@ -122,7 +122,7 @@ hlp_write_data(uint32_t offset, uint8_t* data, uint32_t len)
 			if (data_tail) {
 				half_word = (0xFF00 | ((uint16_t)data[len] & 0x00FF));
 
-				if (mm_write(offset + len, half_word) != mm_Ok) {
+				if (mm_write(offset + len, half_word) != okay) {
 					result = SW_MEMORY_FAILURE;
 				}
 			}

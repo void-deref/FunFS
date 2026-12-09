@@ -89,7 +89,7 @@ udp_receive_cdata(uint8_t *cdata)
         return -1;
     }
 
-    DBG_PRINT_VARG("%s", "<< ")
+    DBG_PRINT_VARG("\n%s", "<< ")
     DBG_PRINT_HEX(cdata, bytes_read)
     return bytes_read;
 }

@@ -13,7 +13,7 @@
 #endif
 
 #ifndef ITABLE_MEMORY_OCCUPATION_IN_PERCENTS
-#define ITABLE_MEMORY_OCCUPATION_IN_PERCENTS 10
+    #define ITABLE_MEMORY_OCCUPATION_IN_PERCENTS 10
 #endif
 
 #define FLASH_SIZE_TOTAL (PAGES_TOTAL * PAGE_SIZE)
@@ -28,13 +28,16 @@
 
 typedef enum
 {
-    mm_Ok,
-    mm_readErr,
-    mm_writeErr,
-    mm_fopenErr,
-    mm_InodeTableFull,
-    mm_pageEraseErr,
-    mm_Err
+    okay,
+    err_read,
+    err_write,
+    err_write_offset_address,
+    err_write_illegal_address,
+    err_write_busy_cell,
+    err_flash_unlock,
+    err_flash_lock,
+    err_inode_table_full,
+    err_page_erase
 } mm_Result;
 
 /** Flash Memory block */
