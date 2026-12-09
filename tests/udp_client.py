@@ -12,10 +12,10 @@ class UDPClient(BaseClass):
         self.port = port
         self.socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
-    def _send(self, cmd:bytes, cmd_len:int):
+    def _send(self, cmd:bytes, cmd_len:int=260):
         self.socket.send(cmd)
     
-    def _receive(self, resp_len:int) -> bytes:
+    def _receive(self, resp_len:int=260) -> bytes:
         return self.socket.recv(resp_len)
     
     def _connect(self):

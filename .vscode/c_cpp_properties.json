@@ -6,10 +6,16 @@
 				"${workspaceFolder}/src",
 				"${workspaceFolder}/src/platform",
                 "${workspaceFolder}/src/platform/simulator",
-				"/usr/include"
+                "${workspaceFolder}/src/platform/stm32f103c8t6/Core/Inc",
+                "${workspaceFolder}/src/platform/stm32f103c8t6/Drivers/CMSIS/Device/ST/STM32F1xx/Include",
+                "${workspaceFolder}/src/platform/stm32f103c8t6/Drivers/CMSIS/Include",
+                "${workspaceFolder}/src/platform/stm32f103c8t6/Drivers/STM32F1xx_HAL_Driver/Inc",
+                "${workspaceFolder}/src/platform/stm32f103c8t6/Drivers/STM32F1xx_HAL_Driver/Inc/Legacy"
             ],
             "defines": [
-				"FUNFS_DBG_MODE"
+				"FUNFS_DBG_MODE",
+                "USE_HAL_DRIVER",
+                "STM32F103xB"
 			],
             "cStandard": "c17",
             "cppStandard": "gnu++17",

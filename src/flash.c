@@ -205,7 +205,7 @@ static mm_Result
 clear_page(uint32_t offset)
 {
     mm_Result result = mm_pageEraseErr;
-    uint16_t *ptr = (uint16_t *)nvm_begin;
+    uint16_t *ptr    = (uint16_t *)nvm_begin;
 
     do {
         if (offset < nvm_begin || offset >= nvm_end) {

@@ -7,7 +7,7 @@ echo "[INFO] Building 32-bit version..."
 
 setlocal
 set "PATH=C:\msys64\mingw32\bin;%PATH%"
-cmake -DBUILD_32BIT=ON -DCMAKE_C_COMPILER=C:/msys64/mingw32/bin/gcc.exe ..
+cmake -DDEBUG_MODE=ON -DCMAKE_C_COMPILER=C:/msys64/mingw32/bin/gcc.exe ..
 cmake --build .
 cd ..
 

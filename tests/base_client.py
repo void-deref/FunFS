@@ -23,8 +23,8 @@ class BaseClass(ABC):
         
         cmd       = bytearray(cmd)
         startTime = time.time()
-        self._send(cmd, 260)
-        resp      = self._receive(260)
+        self._send(cmd)
+        resp      = self._receive()
         duration  = time.time() - startTime
 
         sw1, sw2 = self._parse_rdata(resp)

@@ -12,12 +12,8 @@ endif()
 
 #-------------------------- Choose required options
 
-option(USE_DEBUG "Apply debugging flags" YES)
-option(BUILD_32BIT "Build 32-bit version" YES)
-
+option(DEBUG_MODE "Apply debugging flags" YES)
 add_compile_definitions(
-	"PAGE_SIZE=1024"
-	"PAGES_TOTAL=64"
 	"ITABLE_MEMORY_OCCUPATION_IN_PERCENTS=10"
     # any folder occupies two records for 'parent' (..) and 'current' (.) folder records,
     # thus we add another two records so user can create excactly up to 20 files.
@@ -25,26 +21,24 @@ add_compile_definitions(
 )
 
 #-------------------------- Compiler and linker flags
-if(BUILD_32BIT AND NOT WIN32)
-    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -m32")
-    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -m32")
-endif()
-
-if (USE_DEBUG)
+if (DEBUG_MODE)
+    add_compile_definitions(
+        "PAGE_SIZE=1024"
+        "PAGES_TOTAL=64"
+    )
     set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wall -O0 -g")
     if(NOT WIN32)
-        set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fsanitize=address -fno-omit-frame-pointer")
-        set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -fsanitize=address -static-libasan")
+        set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fsanitize=address -fno-omit-frame-pointer -m32")
+        set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -fsanitize=address -static-libasan -m32")
+    else()
+        # Windows-specific runtime linking aimed to make .exe file run withiout external DLL dependencies
+        set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -static")
     endif()
     add_compile_definitions("FUNFS_DBG_MODE")
 else()
-	set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wall -Ofast")
+	# stm32f103
 endif()
 
-# Windows-specific runtime linking aimed to make .exe file run withiout external DLL dependencies
-if(WIN32)
-    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -static")
-endif()
 
 #-------------------------- Subdirectories and targets
 add_subdirectory(src)

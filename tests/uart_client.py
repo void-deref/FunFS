@@ -12,7 +12,7 @@ class UARTClient(BaseClass):
         self.ser: serial.Serial | None = None
 
 
-    def _send(self, cmd: bytes, cmd_len:int):
+    def _send(self, cmd: bytes, cmd_len:int=260):
         if not self.ser or not self.ser.is_open:
             raise ConnectionError(f"The port {self.port} isn't opened")
         # resembling T=1 protocol: current firmware implementation expects 260 bytes of CDATA
@@ -21,7 +21,7 @@ class UARTClient(BaseClass):
         self.ser.flush()
 
 
-    def _receive(self, resp_len: int) -> bytes:
+    def _receive(self, resp_len:int=260) -> bytes:
         if not self.ser or not self.ser.is_open:
             raise ConnectionError(f"The port {self.port} isn't opened")
         return self.ser.read(resp_len)
