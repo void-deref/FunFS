@@ -1,11 +1,13 @@
-#include "simulator/simu_udp.h"
 #include "iso7816_cmd.h"
-#include "simulator/debug.h"
 
+#if defined(FUNFS_DBG_MODE)
+#include "simulator/simu_udp.h"
+#include "simulator/debug.h"
 #include <signal.h>
 #include <stdlib.h>
 
 static volatile sig_atomic_t keep_running = 1;
+
 
 static void
 interrupt_handler(int num)
@@ -15,6 +17,7 @@ interrupt_handler(int num)
     keep_running = 0;
     udp_server_abort();
 }
+
 
 int
 main(int argc, char *argv[])
@@ -50,3 +53,35 @@ main(int argc, char *argv[])
     DBG_PRINT_VARG("\n%s\n", "Done.");
     return 0;
 }
+
+#else
+#include "main.h"
+UART_HandleTypeDef huart1;
+
+void SystemClock_Config(void);
+static void MX_GPIO_Init(void);
+static void MX_USART1_UART_Init(void);
+
+int
+main(void)
+{
+    ISO_SW sw = SW_UNKNOWN;
+    Apdu apdu;
+
+    HAL_Init();
+    SystemClock_Config();
+    MX_GPIO_Init();
+    MX_USART1_UART_Init();
+
+    while (1) {
+        // accept next incoming APDU
+        int len = apdu_receive_cdata(&apdu);
+
+        // process incoming command
+        sw = apdu_process(&apdu);
+
+        // return data (if any) and SW
+        apdu_send_rdata(apdu.buffer, apdu.resp_len, sw);
+    }
+}
+#endif /* FUNFS_DBG_MODE */
