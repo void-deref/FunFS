@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.25)
 project(FunFS VERSION 0.1 LANGUAGES C)
 
-set(FUNFS_SRC       "FunFS_src")
-set(FUNFS_PLATFORM  "FunFS_platfrom")
+set(FUNFS_SRC           "FunFS_src")
+set(FUNFS_PLATFORM_SIMU "FunFS_platfrom_simu")
 
 if(WIN32)
     set(FUNFS_EXEC      "FunFS")
@@ -42,7 +42,7 @@ endif()
 
 #-------------------------- Subdirectories and targets
 add_subdirectory(src)
-add_subdirectory(src/platform)
+add_subdirectory(src/platform/simulator)
 
 add_executable(${FUNFS_EXEC}
 	main.c
@@ -51,7 +51,7 @@ add_executable(${FUNFS_EXEC}
 
 target_link_libraries(${FUNFS_EXEC}
 	PUBLIC FunFS_src
-	PUBLIC FunFS_platfrom
+	PUBLIC FunFS_platfrom_simu
 )
 
 # linking Winsock2 (Windows-specific)

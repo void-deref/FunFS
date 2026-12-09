@@ -1,7 +1,7 @@
 #include "iso7816_cmd.h"
 #include "iso7816_helpers.h"
 
-#include "flash.h"
+#include "simulator/flash_simu.h"
 #include "simulator/debug.h"
 
 #include <string.h>
@@ -127,7 +127,7 @@ iso_create_file(Apdu* apdu)
 		DBG_PRINT_INODE(&inode)
 	} while (0);
 	
-	DBG_PRINT_VARG("available memory: %d\n\n", DBG_GET_AVAIL_MEMORY());
+	DBG_PRINT_VARG("available memory: %d\n", DBG_GET_AVAIL_MEMORY());
 
 	return result;
 }

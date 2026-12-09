@@ -3,7 +3,7 @@
 
 #include "iso7816_cmd.h"
 
-#include "flash.h"
+#include "simulator/flash_simu.h"
 
 /** pointer to the beginning of FolderData field. */
 #define df_children_count(expr) (uint32_t)&((FolderData*)expr->data)->children_count

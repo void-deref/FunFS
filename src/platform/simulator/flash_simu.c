@@ -1,5 +1,5 @@
 #include <signal.h>
-#include "flash.h"
+#include "flash_simu.h"
 
 static uint16_t page_ram[PAGE_SIZE / 2];
 static uint16_t flash_start_address[FLASH_SIZE_TOTAL / 2]; // __attribute__((aligned(PAGE_SIZE)));
@@ -42,7 +42,6 @@ mm_set_nvm_boundaries(ValidityArea* va)
     va->sblk_offset  = nvm_begin + sizeof(block_t);
 
     DBG_PRINT_VARG(
-        "\n"
         "flash size:               %d bytes\n"
         "page  size:               %d bytes\n"
         "pages total:              %d bytes\n"

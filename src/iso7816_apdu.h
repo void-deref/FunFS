@@ -7,7 +7,7 @@
 #include "iso7816.h"
 
 #define APDU_OFFSET_CDATA 5
-#define APDU_BUFFER_LEN   5 + 256	// header + data
+#define APDU_BUFFER_LEN   5 + 255	// header + data
 
 #define APDU_INS_CREATE_FILE  0xE0
 #define APDU_INS_SELECT       0xA4

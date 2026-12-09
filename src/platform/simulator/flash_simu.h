@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 #include "iso7816.h"
-#include "simulator/debug.h"
+#include "debug.h"
 
 #ifndef PAGE_SIZE
     #define PAGE_SIZE 1024
