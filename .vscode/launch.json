@@ -5,7 +5,7 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "FunFS",
+            "name": "FunFS (Simulator)",
             "type": "cppdbg",
             "request": "launch",
             "program": "${workspaceFolder}/build/FunFS.exe",
@@ -33,6 +33,21 @@
                     "ignoreFailures": true
                 }
             ]
+        },
+        {
+            "name": "FunFS (STM32F103 OpenOCD)",
+            "cwd": "${workspaceFolder}",
+            "executable": "${workspaceFolder}/build/FunFS.elf",
+            "request": "launch",
+            "type": "cortex-debug",
+            "servertype": "openocd",
+            "device": "STM32F103C8",
+            "configFiles": [
+                "interface/stlink.cfg",
+                "target/stm32f1x.cfg"
+            ],
+            "svdFile": "${workspaceFolder}/STM32F103.svd",
+            "runToEntryPoint": "main"
         }
     ]
 }

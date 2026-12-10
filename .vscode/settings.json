@@ -8,5 +8,7 @@
 		"flash_simu.h": "c",
 		"string.h": "c",
 		"stdint.h": "c"
-	}
+	},
+    "cortex-debug.gdbPath": "C:/msys64/ucrt64/bin/gdb-multiarch.exe",
+    "cortex-debug.openocdPath": "C:/msys64/ucrt64/bin/openocd.exe"
 }

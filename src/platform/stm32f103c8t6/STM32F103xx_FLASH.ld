@@ -194,11 +194,12 @@
     } >RAM
 
     .endof :
-    {   
+    {
         /* Used by the startup to calculate the falsh start address dedicated
          * for an application. */
         _flash_start_address = .;
     } > FLASH
+    _flash_end_address = ORIGIN(FLASH) + LENGTH(FLASH); /* end of FLASH (0x08010000) */
 
     /* Remove information from the standard libraries */
     /DISCARD/ :

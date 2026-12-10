@@ -167,11 +167,11 @@ def fs_XXL(client:BaseClass):
 
 
 def main():
-    # client_config = {"protocol": "uart", "port": "/dev/ttyUSB0", "baudrate": 9600}
-    client_config = {"protocol": "udp", "host": "127.0.0.1", "port": 8485}
+    client_config = {"protocol": "uart", "port": "COM3", "baudrate": 115200, "timeout":60.0}
+    # client_config = {"protocol": "udp", "host": "127.0.0.1", "port": 8485}
 
     with create_client(**client_config) as client:
-            client.apdu_plain(CMD_RESET_CARD(), 0x90, 0x00, "Reset memory")
+            # client.apdu_plain(CMD_RESET_CARD(), 0x90, 0x00, "Reset memory")
             fs_XXL(client)
     
 main()

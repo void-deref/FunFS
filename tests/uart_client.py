@@ -5,7 +5,7 @@ import serial.tools.list_ports
 from base_client import BaseClass
 
 class UARTClient(BaseClass):
-    def __init__(self, port:str, baudrate:int = 115200, timeout:float = 1.0):
+    def __init__(self, port:str, baudrate:int = 115200, timeout:float = 5.0):
         self.port = port
         self.baudrate = baudrate
         self.timeout = timeout

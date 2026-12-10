@@ -7,7 +7,9 @@ echo "[INFO] Building 32-bit version..."
 
 setlocal
 set "PATH=C:\msys64\mingw32\bin;%PATH%"
-cmake -DDEBUG_MODE=ON -DCMAKE_C_COMPILER=C:/msys64/mingw32/bin/gcc.exe ..
+@REM  cmake -DDEBUG_MODE=ON -DCMAKE_C_COMPILER=C:/msys64/mingw32/bin/gcc.exe ..
+@REM  cmake -DCMAKE_TOOLCHAIN_FILE=arm-none-eabi-toolchain.cmake ..
+cmake -G "MinGW Makefiles" -DCMAKE_TOOLCHAIN_FILE=../arm-none-eabi-toolchain.cmake ..
 cmake --build .
 cd ..
 

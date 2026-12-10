@@ -79,9 +79,10 @@ apdu_receive_cdata(Apdu *apdu)
     int len = 0;
     memset(apdu->buffer, 0x00, APDU_BUFFER_LEN);
 #if defined(FUNFS_DBG_MODE)
-    int len = udp_receive_cdata(apdu->buffer);
+    len = udp_receive_cdata(apdu->buffer);
 #else
     HAL_StatusTypeDef res = HAL_UART_Receive(&huart1, apdu->buffer, APDU_BUFFER_LEN, HAL_MAX_DELAY);
+    (void)res;
 #endif /* FUNFS_DBG_MODE */
     apdu->resp_len = 0;
     return len;
@@ -97,5 +98,6 @@ apdu_send_rdata(uint8_t *rdata, uint16_t len, ISO_SW sw)
     udp_send_cdata(rdata, len);
 #else
     HAL_StatusTypeDef res = HAL_UART_Transmit(&huart1, rdata, APDU_BUFFER_LEN, HAL_MAX_DELAY);
+    (void)res;
 #endif /* FUNFS_DBG_MODE */
 }
