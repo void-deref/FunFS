@@ -1,4 +1,4 @@
-#include "simu_udp.h"
+#include "udp_communication.h"
 #include "debug.h"
 
 #include <stdio.h>
@@ -15,7 +15,7 @@ static socklen_t socket_len = sizeof(client_addr);
 static volatile sig_atomic_t is_aborted = 0;
 
 uint16_t
-udp_server_init(void)
+udp_init(void)
 {
     is_aborted = 0;
 #if defined(_WIN32)
@@ -41,7 +41,7 @@ udp_server_init(void)
 
     if (bind(udp_socket, (const struct sockaddr *)&server_addr, sizeof(struct sockaddr_in)) < 0) {
         printf("Failed to assign the server address to the upd socket.\n");
-        udp_server_close();
+        udp_close();
         exit(1);
     }
 
@@ -49,7 +49,7 @@ udp_server_init(void)
 }
 
 void
-udp_server_abort(void)
+udp_abort(void)
 {
     is_aborted = 1;
     if (IS_VALID_SOCKET(udp_socket)) {
@@ -59,16 +59,16 @@ udp_server_abort(void)
 }
 
 void
-udp_server_close(void)
+udp_close(void)
 {
-    udp_server_abort();
+    udp_abort();
 #if defined(_WIN32)
     WSACleanup();
 #endif
 }
 
 int16_t
-udp_receive_cdata(uint8_t *cdata)
+udp_receive(uint8_t *cdata)
 {
     socket_len = sizeof(client_addr);
 
@@ -95,11 +95,15 @@ udp_receive_cdata(uint8_t *cdata)
 }
 
 void
-udp_send_cdata(uint8_t *rdata, uint16_t len)
+udp_send(uint8_t *rdata, uint16_t len, ISO_SW sw)
 {
     if (is_aborted || !IS_VALID_SOCKET(udp_socket)) {
         return;
     }
+    
+    rdata[len] = sw >> 8;
+    rdata[len + 1] = sw & 0xFF;
+    len += 2;
 
     sendto(
         udp_socket,

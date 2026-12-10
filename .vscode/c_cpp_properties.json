@@ -5,7 +5,7 @@
             "includePath": [
 				"${workspaceFolder}/src",
 				"${workspaceFolder}/src/platform",
-                "${workspaceFolder}/src/platform/simulator",
+                "${workspaceFolder}/src/platform/stm32f103c8t6",
                 "${workspaceFolder}/src/platform/stm32f103c8t6/Core/Inc",
                 "${workspaceFolder}/src/platform/stm32f103c8t6/Drivers/CMSIS/Device/ST/STM32F1xx/Include",
                 "${workspaceFolder}/src/platform/stm32f103c8t6/Drivers/CMSIS/Include",

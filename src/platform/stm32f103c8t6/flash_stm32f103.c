@@ -7,19 +7,19 @@ extern uint32_t _flash_end_address[];
 /**Page-aligned first address.
  * This solution resembles a real hardware: usually we use a first available page after
  * the main sections (.text, .data, .bss, etc.). */
-static uint32_t* nvm_begin = 0x00;
+static uint32_t nvm_begin = 0x00;
 
 /** Upper bound of the NVM. */
-static uint32_t* nvm_end = 0x00;
+static uint32_t nvm_end = 0x00;
 
 /** Available NVM memory after each allocation */
 static int32_t available_memory = 0x00;
 
 
-uint32_t*
+uint32_t
 mm_get_start_address(void)
 {
-    return _flash_start_address;
+    return nvm_begin;
 }
 
 uint32_t
@@ -31,12 +31,12 @@ mm_get_available_memory(void)
 void
 mm_set_nvm_boundaries(ValidityArea* va)
 {
-    nvm_begin = (uint32_t*)PAGE_CEIL((uint32_t)_flash_start_address);
-    nvm_end   = _flash_end_address;
+    nvm_begin = PAGE_CEIL((uint32_t)_flash_start_address);
+    nvm_end   = (uint32_t)_flash_end_address;
     
     // initially available memory
-    available_memory = (uint32_t)nvm_end - (uint32_t)nvm_begin;
-    va->sblk_offset  = (uint32_t)nvm_begin + sizeof(block_t);
+    available_memory = nvm_end - nvm_begin;
+    va->sblk_offset  = nvm_begin + sizeof(block_t);
 }
 
 uint32_t
@@ -88,7 +88,7 @@ mm_allocate(uint16_t size)
             current = (block_t*)HEX_CEIL(blk_off);
 
             // Check whether the current address exceeds the Flash limit
-            if ((uint32_t)current + size >= (uint32_t)nvm_end) {
+            if ((uint32_t)current + size >= nvm_end) {
                 payload_offset = 0x00;
                 break;
             }
@@ -109,7 +109,7 @@ mm_write(uint32_t offset, uint16_t half_word)
             break;
         }
     
-        if (offset < (uint32_t)nvm_begin || offset >= (uint32_t)nvm_end) {
+        if (offset < nvm_begin || offset >= nvm_end) {
             result = err_write_illegal_address;
             break;
         }
@@ -148,7 +148,7 @@ mm_read(uint32_t offset, uint8_t *byte)
             break;
         }
 
-        if (offset < (uint32_t)nvm_begin || offset >= (uint32_t)nvm_end) {
+        if (offset < nvm_begin || offset >= nvm_end) {
             break;
         }
         *byte = *(uint8_t*)offset;
@@ -267,42 +267,18 @@ mm_rewrite_page(uint32_t start_page, uint32_t data_start_addr, uint8_t *data, ui
     return result;
 }
 
-// HAL_StatusTypeDef FlashStorage_ErasePages(uint32_t page_address, uint32_t page_count)
-// {
-
-// #define FLASH_STORAGE_START 0x08000000
-// #define FLASH_STORAGE_END   0x08003FFF
-// #define FLASH_STORAGE_PAGE_SIZE 1024
-
-//     FLASH_EraseInitTypeDef erase = {0};
-//     uint32_t page_error;
-//     HAL_StatusTypeDef status;
-
-//     if (page_address < FLASH_STORAGE_START || page_address >= FLASH_STORAGE_END)
-//     {
-//         return HAL_ERROR;
-//     }
-
-//     if (((page_address - FLASH_STORAGE_START) % FLASH_STORAGE_PAGE_SIZE) != 0U ||
-//         page_count == 0U ||
-//         page_count > (FLASH_STORAGE_END - page_address) / FLASH_STORAGE_PAGE_SIZE)
-//     {
-//         return HAL_ERROR;
-//     }
-
-//     erase.TypeErase = FLASH_TYPEERASE_PAGES;
-//     erase.PageAddress = page_address;
-//     erase.NbPages = page_count;
-
-//     status = HAL_FLASH_Unlock();
-//     if (status != HAL_OK)
-//     {
-//         return status;
-//     }
-
-//     status = HAL_FLASHEx_Erase(&erase, &page_error);
-//     return FlashStorage_LockAndReturn(status);
-// }
+mm_Result
+mm_mass_erase(void)
+{
+    mm_Result res = okay;
+    for (uint32_t page = nvm_begin; page < nvm_end; page += PAGE_SIZE) {
+        res = clear_page(page);
+        if (res != okay) {
+            break;
+        }
+    }
+    return res;
+}
 
 
 // HAL_StatusTypeDef FlashStorage_Read(uint32_t address, void *data, size_t length)

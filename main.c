@@ -1,7 +1,7 @@
 #include "iso7816_cmd.h"
 
 #if defined(FUNFS_DBG_MODE)
-#include "simulator/simu_udp.h"
+#include "simulator/udp_communication.h"
 #include "simulator/debug.h"
 #include <signal.h>
 #include <stdlib.h>
@@ -15,7 +15,7 @@ interrupt_handler(int num)
     (void)num;
     signal(SIGINT, SIG_IGN);
     keep_running = 0;
-    udp_server_abort();
+    udp_abort();
 }
 
 
@@ -28,7 +28,7 @@ main(int argc, char *argv[])
     if (signal(SIGINT, interrupt_handler) == SIG_ERR) {
         DBG_PRINT_VARG("%s", "ERROR: can't catch SIGINT\n");
     }
-    udp_server_init();
+    udp_init();
 
     if ((sw = iso_initialize()) != SW_OK) {
         DBG_PRINT_VARG("ERROR: 'iso_initialize()' function failed with SW %04X (%s)\n", sw, DBG_SW_TO_STRING(sw));
@@ -49,18 +49,17 @@ main(int argc, char *argv[])
         apdu_send_rdata(apdu.buffer, apdu.resp_len, sw);
     }
 
-    udp_server_close();
+    udp_close();
     DBG_PRINT_VARG("\n%s\n", "Done.");
     return 0;
 }
 
 #else
 #include "main.h"
-UART_HandleTypeDef huart1;
+#include "uart_communication.h"
 
 void SystemClock_Config(void);
-static void MX_GPIO_Init(void);
-static void MX_USART1_UART_Init(void);
+
 
 int
 main(void)
@@ -70,8 +69,7 @@ main(void)
 
     HAL_Init();
     SystemClock_Config();
-    MX_GPIO_Init();
-    MX_USART1_UART_Init();
+    uart_init();
     
     iso_initialize();
 
@@ -125,41 +123,6 @@ void SystemClock_Config(void)
     {
         Error_Handler();
     }
-}
-
-/**
-  * @brief USART1 Initialization Function
-  * @param None
-  * @retval None
-  */
-static void
-MX_USART1_UART_Init(void)
-{
-    huart1.Instance = USART1;
-    huart1.Init.BaudRate = 115200;
-    huart1.Init.WordLength = UART_WORDLENGTH_8B;
-    huart1.Init.StopBits = UART_STOPBITS_1;
-    huart1.Init.Parity = UART_PARITY_NONE;
-    huart1.Init.Mode = UART_MODE_TX_RX;
-    huart1.Init.HwFlowCtl = UART_HWCONTROL_NONE;
-    huart1.Init.OverSampling = UART_OVERSAMPLING_16;
-    if (HAL_UART_Init(&huart1) != HAL_OK)
-    {
-        Error_Handler();
-    }
-}
-
-/**
-  * @brief GPIO Initialization Function
-  * @param None
-  * @retval None
-  */
-static void
-MX_GPIO_Init(void)
-{
-    /* GPIO Ports Clock Enable */
-    __HAL_RCC_GPIOD_CLK_ENABLE();
-    __HAL_RCC_GPIOA_CLK_ENABLE();
 }
 
 /**

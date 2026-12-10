@@ -30,15 +30,14 @@
 #define GET_SOCKET_ERRNO() (errno)
 #endif /* _WIN32 */
 
-// #include <stdio.h>
-// #include <string.h>
 #include <stdint.h>
+#include "iso7816.h"
 
-uint16_t udp_server_init(void);
-void udp_server_abort(void);
-void udp_server_close(void);
+uint16_t udp_init(void);
+void udp_abort(void);
+void udp_close(void);
 
-int16_t udp_receive_cdata(uint8_t *cdata);
-void udp_send_cdata(uint8_t *rdata, uint16_t len);
+int16_t udp_receive(uint8_t *cdata);
+void udp_send(uint8_t *rdata, uint16_t len, ISO_SW sw);
 
 #endif /* FUNFS_SIMU_UDP_H */

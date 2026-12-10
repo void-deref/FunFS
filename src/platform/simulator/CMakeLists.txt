@@ -1,6 +1,6 @@
 add_library(${FUNFS_PLATFORM_SIMU}
 	${CMAKE_CURRENT_SOURCE_DIR}/debug.c
-	${CMAKE_CURRENT_SOURCE_DIR}/simu_udp.c
+	${CMAKE_CURRENT_SOURCE_DIR}/udp_communication.c
     ${CMAKE_CURRENT_SOURCE_DIR}/flash_simu.c
 )
 

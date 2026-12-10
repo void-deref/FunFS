@@ -1,5 +1,6 @@
 #include <signal.h>
 #include "flash_simu.h"
+#include "debug.h"
 
 static uint16_t page_ram[PAGE_SIZE / 2];
 static uint16_t _flash_start_address[FLASH_SIZE_TOTAL / 2]; // __attribute__((aligned(PAGE_SIZE)));
@@ -15,10 +16,10 @@ static uint32_t nvm_end = 0x00;
 /** Available NVM memory after each allocation */
 static int32_t available_memory = 0x00;
 
-uint16_t *
+uint32_t
 mm_get_start_address(void)
 {
-    return _flash_start_address;
+    return nvm_begin;
 }
 
 uint32_t
@@ -305,4 +306,17 @@ mm_rewrite_page(uint32_t start_page, uint32_t data_start_addr, uint8_t *data, ui
     } while (len -= portion);
 
     return result;
+}
+
+mm_Result
+mm_mass_erase(void)
+{
+    mm_Result res = okay;
+    for (uint32_t page = nvm_begin; page < nvm_end; page += PAGE_SIZE) {
+        res = clear_page(page);
+        if (res != okay) {
+            break;
+        }
+    }
+    return res;
 }

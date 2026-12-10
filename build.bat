@@ -1,25 +1,17 @@
 @echo off
+setlocal
 
 if exist build rmdir /s /q build
 mkdir build && cd build
 
-echo "[INFO] Building 32-bit version..."
+if "%1"=="STM32" (
+    echo "[INFO] Building stm32f103c8t6 version..."
+    cmake -G "MinGW Makefiles" -DCMAKE_TOOLCHAIN_FILE=../arm-none-eabi-toolchain.cmake ..
+) else (
+    echo "[INFO] Building 32-bit version..."
+    set "PATH=C:\msys64\mingw32\bin;%PATH%"
+    cmake -DDEBUG_MODE=ON -DCMAKE_C_COMPILER=C:/msys64/mingw32/bin/gcc.exe ..
+)
 
-setlocal
-set "PATH=C:\msys64\mingw32\bin;%PATH%"
-@REM  cmake -DDEBUG_MODE=ON -DCMAKE_C_COMPILER=C:/msys64/mingw32/bin/gcc.exe ..
-@REM  cmake -DCMAKE_TOOLCHAIN_FILE=arm-none-eabi-toolchain.cmake ..
-cmake -G "MinGW Makefiles" -DCMAKE_TOOLCHAIN_FILE=../arm-none-eabi-toolchain.cmake ..
 cmake --build .
-cd ..
-
-@REM  if "%1"=="32" (
-@REM      echo "[INFO] Building 32-bit version..."
-@REM      set "PATH=C:\msys64\mingw32\bin;%PATH%"
-@REM      cmake -DBUILD_32BIT=ON -DCMAKE_C_COMPILER=C:/msys64/mingw32/bin/gcc.exe ..
-@REM  ) else (
-@REM      echo "[INFO] Building 64-bit version (default)..."
-@REM      cmake ..
-@REM  )
-
-@REM  cmake --build .
+endlocal

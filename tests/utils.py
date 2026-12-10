@@ -180,7 +180,7 @@ SW_list = {
     0x6a80: "The parameters in the data field are incorrect",
     0x6a81: "Null pointer exception (project specific)",
     0x6a82: "File not found",
-    0x6a83: "Record not found",
+    0x6a83: "Wrong FID",
     0x6a84: "Not enough memory space",
     0x6a85: "Array index out of bounds (project specific)",
     0x6a86: "Incorrect P1 or P2 parameter",

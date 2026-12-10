@@ -1,10 +1,13 @@
 #include "iso7816_cmd.h"
 #include "iso7816_helpers.h"
-
-#include "simulator/flash_simu.h"
 #include "simulator/debug.h"
 
-#include <string.h>
+#if defined(FUNFS_DBG_MODE)
+    #include "simulator/flash_simu.h"
+    #include <string.h>
+#else
+    #include "uart_communication.h"
+#endif /* FUNFS_DBG_MODE */
 
 static ValidityArea va;
 
@@ -318,13 +321,26 @@ iso_write_binary(Apdu* apdu)
 }
 
 ISO_SW
-iso_reset_card(Apdu* apdu)
+prop_reset_card(void)
 {
-	uint16_t* emu_ptr = mm_get_start_address();
-	
-	memset((uint8_t*)emu_ptr, 0xFF, FLASH_SIZE_TOTAL);
-
-	ISO_SW result = iso_initialize();
+    ISO_SW result = SW_MEMORY_FAILURE;
+    do {
+        if (mm_mass_erase() != okay) {
+            break;
+        }
+        result = iso_initialize();
+    } while (0);
 
 	return result;
+}
+
+ISO_SW
+prop_get_available_memory(Apdu* apdu)
+{
+    ISO_SW result = SW_MEMORY_FAILURE;
+    uint32_t avaialble = mm_get_available_memory();
+    apdu->buffer[0] = (uint8_t)(avaialble >> 8);
+    apdu->buffer[1] = (uint8_t)(avaialble >> 0);
+    apdu->resp_len = 2;
+    return result;
 }

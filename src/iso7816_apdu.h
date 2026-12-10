@@ -15,6 +15,7 @@
 #define APDU_INS_READ_BINARY  0xB0
 #define APDU_INS_WRITE_BINARY 0xD0
 #define APDU_INS_PROP_RESET_CARD 0xFE
+#define APDU_INS_PROP_AVAIABLE_MEMORY 0xFC
 
 typedef struct {
 	uint8_t cla;

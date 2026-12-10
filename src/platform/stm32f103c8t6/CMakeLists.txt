@@ -1,5 +1,6 @@
 add_library(${FUNFS_PLATFORM_STM32} OBJECT
     ${CMAKE_CURRENT_SOURCE_DIR}/flash_stm32f103.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/uart_communication.c
     ${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/stm32f1xx_it.c
     ${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/stm32f1xx_hal_msp.c
     ${CMAKE_CURRENT_SOURCE_DIR}/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_gpio_ex.c

@@ -8,6 +8,7 @@ class InsType(IntEnum):
     WRITE  = 0xD0
     CREATE = 0xE0
     RESET  = 0xFE
+    MEMORY = 0xFC
 
 
 class Command:
@@ -94,3 +95,7 @@ class CMD_CREATE(Command):
 class CMD_RESET_CARD(Command):
     def __init__(self):
         super().__init__(0x80, InsType.RESET, 0x00, 0x00)
+
+class CMD_GET_AVAILABLE_MEMORY(Command):
+    def __init__(self):
+        super().__init__(0x80, InsType.MEMORY, 0x00, 0x00)
