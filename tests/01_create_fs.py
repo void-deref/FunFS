@@ -171,8 +171,8 @@ def main():
     # client_config = {"protocol": "udp", "host": "127.0.0.1", "port": 8485}
 
     with create_client(**client_config) as client:
-            # client.apdu_plain(CMD_RESET_CARD(), 0x90, 0x00, "Reset memory")
-            fs_XXL(client)
-            client.apdu_plain(CMD_GET_AVAILABLE_MEMORY(), 0x90, 0x00, "Get available memory")
+        client.apdu_plain(CMD_RESET_CARD(), 0x90, 0x00, "Reset memory")
+        fs_XXL(client)
+        client.apdu_plain(CMD_GET_AVAILABLE_MEMORY(), 0x90, 0x00, "Get available memory")
     
 main()

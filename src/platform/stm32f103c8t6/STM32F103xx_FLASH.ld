@@ -195,6 +195,7 @@
 
     .endof :
     {
+        . = ALIGN(1024);
         /* Used by the startup to calculate the falsh start address dedicated
          * for an application. */
         _flash_start_address = .;

@@ -31,7 +31,7 @@ mm_get_available_memory(void)
 void
 mm_set_nvm_boundaries(ValidityArea* va)
 {
-    nvm_begin = PAGE_CEIL((uint32_t)_flash_start_address);
+    nvm_begin = (uint32_t)_flash_start_address;
     nvm_end   = (uint32_t)_flash_end_address;
     
     // initially available memory

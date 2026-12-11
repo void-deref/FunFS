@@ -337,10 +337,9 @@ prop_reset_card(void)
 ISO_SW
 prop_get_available_memory(Apdu* apdu)
 {
-    ISO_SW result = SW_MEMORY_FAILURE;
     uint32_t avaialble = mm_get_available_memory();
     apdu->buffer[0] = (uint8_t)(avaialble >> 8);
     apdu->buffer[1] = (uint8_t)(avaialble >> 0);
     apdu->resp_len = 2;
-    return result;
+    return SW_OK;
 }

@@ -3,7 +3,7 @@
 #include "debug.h"
 
 static uint16_t page_ram[PAGE_SIZE / 2];
-static uint16_t _flash_start_address[FLASH_SIZE_TOTAL / 2]; // __attribute__((aligned(PAGE_SIZE)));
+static uint16_t _flash_start_address[FLASH_SIZE_TOTAL / 2] __attribute__((aligned(PAGE_SIZE)));
 
 /**Page-aligned first address.
  * This solution resembles a real hardware: usually we use a first available page after
@@ -35,7 +35,7 @@ void
 mm_set_nvm_boundaries(ValidityArea* va)
 {
     memset((uint8_t *)_flash_start_address, 0xFF, FLASH_SIZE_TOTAL);
-    nvm_begin = PAGE_CEIL((uint32_t)_flash_start_address);
+    nvm_begin = (uint32_t)_flash_start_address;
     nvm_end   = (uint32_t)_flash_start_address + FLASH_SIZE_TOTAL;
 
     // initially available memory
