@@ -196,7 +196,7 @@ clear_page(uint32_t offset)
  * Targeted page in flash is cleared beforehand, natch.
  */
 static mm_Result
-rewrite_next_page(const uint32_t page_addr, const uint32_t data_addr, uint8_t *data, uint32_t len)
+rewrite_next_page(const uint32_t page_begin, const uint32_t data_start_addr, uint8_t *data, uint32_t len)
 {
     mm_Result result = okay;
     uint8_t byte = 0;
@@ -207,7 +207,7 @@ rewrite_next_page(const uint32_t page_addr, const uint32_t data_addr, uint8_t *d
     do {
         // 1. copy all data from flash to ram
         for (uint32_t i = 0; i < PAGE_SIZE; ++i) {
-            if ((result = mm_read(page_addr + i, &byte)) != okay) {
+            if ((result = mm_read(page_begin + i, &byte)) != okay) {
                 break;
             }
 
@@ -219,18 +219,18 @@ rewrite_next_page(const uint32_t page_addr, const uint32_t data_addr, uint8_t *d
         }
 
         // 2. update fields in RAM
-        for (uint32_t src = 0, dst = (data_addr - page_addr); src < len; src++, dst++) {
+        for (uint32_t src = 0, dst = (data_start_addr - page_begin); src < len; src++, dst++) {
             page_u8[dst] = data[src];
         }
 
         // 3. clear page
-        if ((result = clear_page(page_addr)) != okay) {
+        if ((result = clear_page(page_begin)) != okay) {
             break;
         }
 
         // 4. update entire page
         for (uint32_t src = 0, dst = 0; dst < PAGE_SIZE; ++src, dst += 2) {
-            if ((result = mm_write(page_addr + dst, page_ram[src])) != okay) {
+            if ((result = mm_write(page_begin + dst, page_ram[src])) != okay) {
                 break;
             }
         }
@@ -245,20 +245,20 @@ rewrite_next_page(const uint32_t page_addr, const uint32_t data_addr, uint8_t *d
  * It also handles cases when data spans two or more pages.
  */
 mm_Result
-mm_rewrite_page(uint32_t start_page, uint32_t data_start_addr, uint8_t *data, uint32_t len)
+mm_rewrite_page(uint32_t page_begin, uint32_t data_start_addr, uint8_t *data, uint32_t len)
 {
     mm_Result result = okay;
     uint8_t *data_ptr = data;
     uint32_t portion = 0;
 
     do {
-        portion = PAGE_CEIL(start_page + 1) - data_start_addr;
+        portion = PAGE_CEIL(page_begin + 1) - data_start_addr;
         if (len < portion) { // remaining bytes are less than page size
             portion = len;
         }
 
-        rewrite_next_page(start_page, data_start_addr, data_ptr, portion);
-        start_page = PAGE_CEIL(start_page + 1);
+        rewrite_next_page(page_begin, data_start_addr, data_ptr, portion);
+        page_begin = PAGE_CEIL(page_begin + 1);
         data_start_addr += portion;
         data_ptr += portion;
 

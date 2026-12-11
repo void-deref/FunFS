@@ -93,8 +93,8 @@ hlp_write_data(uint32_t offset, uint8_t* data, uint32_t len)
 
 		// 2.1. If even a byte isn't clear, then call mm_rewrite_page()
 		if (byte != 0xFF) {
-			uint32_t start_page = PAGE_ALIGN(offset);
-			if (mm_rewrite_page(start_page, offset, data, len) != okay) {
+			uint32_t page_begin = PAGE_ALIGN(offset);
+			if (mm_rewrite_page(page_begin, offset, data, len) != okay) {
 				result = SW_MEMORY_FAILURE;
 				break;
 			}

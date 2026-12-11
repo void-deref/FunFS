@@ -296,21 +296,22 @@ iso_read_binary(Apdu* apdu)
 ISO_SW
 iso_write_binary(Apdu* apdu)
 {
-	uint8_t* cdata     = &apdu->buffer[APDU_OFFSET_CDATA];
-	uint16_t cdata_len = apdu->header.len;
-	ISO_SW   result    = SW_CMD_INCOMPATIBLE_WITH_FILE_STRUCT;
-	uint32_t offset    = (((uint16_t)apdu->header.p1 << 8) | ((uint16_t)apdu->header.p2 & 0x00FF));
-
+	uint8_t* data     = &apdu->buffer[APDU_OFFSET_CDATA];
+	uint16_t data_len = apdu->header.len;
+	uint32_t offset   = (((uint16_t)apdu->header.p1 << 8) | ((uint16_t)apdu->header.p2 & 0x00FF));
+    
 	INode* inode_array = (INode*)va.sblk.inodes_start;
 	INode* currentEf   = (INode*)&inode_array[va.curr_file.iNode];
-
+    
+	ISO_SW   result   = SW_CMD_INCOMPATIBLE_WITH_FILE_STRUCT;
+    
 	do {
 		if (currentEf->desc[0] != ft_EF) {
 			break;
 		}
 		result = SW_INCORRECT_P1P2;
 
-		if ((result = hlp_write_data(currentEf->data + offset, cdata, cdata_len)) != SW_OK) {
+		if ((result = hlp_write_data(currentEf->data + offset, data, data_len)) != SW_OK) {
 			break;
 		}
 
