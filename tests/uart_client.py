@@ -12,29 +12,24 @@ class UARTClient(BaseClass):
         self.ser: serial.Serial | None = None
 
 
-    def _send(self, cmd: bytes, cmd_len:int=260):
+    def _send(self, cmd: bytes):
         if not self.ser or not self.ser.is_open:
             raise ConnectionError(f"The port {self.port} isn't opened")
 
-        header = cmd[0:5]
-        self.ser.write(header)
+        # the stm32 always waits for 260 bytes.
+        cmd = cmd.ljust(260, b'\x00')
+        self.ser.write(cmd)
         self.ser.flush()
 
-        time.sleep(0.1)
 
-        if header[4] != 0x00:
-            self.ser.write(cmd[5:])
-            self.ser.flush()
-
-
-    def _receive(self, resp_len:int=260) -> bytes:
+    def _receive(self) -> bytes:
         if not self.ser or not self.ser.is_open:
             raise ConnectionError(f"The port {self.port} isn't opened")
 
-        raw_len = self.ser.read(2)
+        resp_len = self.ser.read(2)
+        resp_len = int.from_bytes(resp_len, byteorder='little')
         time.sleep(0.1)
         
-        resp_len = int.from_bytes(raw_len, byteorder='little')
         return self.ser.read(resp_len)
 
 

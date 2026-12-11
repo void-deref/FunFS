@@ -187,7 +187,7 @@ SW_list = {
     0x6a87: "Lc inconsistent with P1-P2",
     0x6a88: "Referenced data not found",
     0x6a89: "Transaction exception (project specific)",
-    0x6A8A: "File with the same FID is alredy exists in the current folder",
+    0x6A8A: "File with the same FID is alredy exist in the current folder",
     0x6c00: "Response bytes still available (CAT)",
     0x6d00: "Instruction code not supported or invalid",
     0x6e00: "Class code not supported or invalid",

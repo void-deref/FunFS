@@ -2,7 +2,7 @@
 # from pathlib import Path
 # sys.path.append(str(Path(__file__).resolve().parents[1]))
 
-from base_client import BaseClass
+from base_client import BaseClass, client_config
 from udp_client import UDPClient
 from uart_client import UARTClient
 from iso7816 import *
@@ -29,15 +29,15 @@ def fs_XXL(client:BaseClass):
     # level 0
     client.apdu_plain(CMD_CREATE(desc=FileType.DF, fid="3F00",
         lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF", sec_domain_fid="4003"),
-        0x90, 0x00, "Create MF"
+        0x90, 0x00, "Create MF 3F00/"
     )
     client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="3F01",
         size=_10_bytes, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
-        0x90, 0x00, "Create EF 3F01"
+        0x90, 0x00, "Create EF 3F00/3F01"
     )
     client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="3F02",
         size=_10_bytes, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF",),
-        0x90, 0x00, "Create EF 3F02"
+        0x90, 0x00, "Create EF 3F00/3F02"
     )
 
     # level 1
@@ -138,17 +138,19 @@ def fs_XXL(client:BaseClass):
         0x90, 0x00, "Create EF 3F00/1200/2100/3300/3304"
     )
 
+    df_name = "3F00/1200/2100/3300"
     for i in range(4, 15):
-        df_name = f"{i:01x}100"
+        df_name += f"/{i:01x}100"
+        df_fid  = f"{i:01x}100"
         ef_name = f"{i:01x}101"
         
-        client.apdu_plain(CMD_CREATE(desc=FileType.DF, fid=df_name,
+        client.apdu_plain(CMD_CREATE(desc=FileType.DF, fid=df_fid,
             lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF", sec_domain_fid="4003"),
-            0x90, 0x00, f"Create DF ./{df_name}"
+            0x90, 0x00, f"Create DF {df_name}"
         )
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid=ef_name,
             size=_10_bytes,lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
-            0x90, 0x00, f"Create EF ./{ef_name}"
+            0x90, 0x00, f"Create EF {df_name}/{ef_name}"
         )
 
     # level F: creating 3F00/1200/2100/3100/4100/5100/6100/7100/8100/9100/A100/B100/C100/D100/E100/F100/F1** EF files
@@ -162,14 +164,11 @@ def fs_XXL(client:BaseClass):
 
         client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid=ef_name,
             size=_10_bytes, lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
-            0x90, 0x00, f"Create EF ./{ef_name}"
+            0x90, 0x00, f"Create EF 3F00/1200/2100/3100/4100/5100/6100/7100/8100/9100/A100/B100/C100/D100/E100/F100/{ef_name}"
         )
 
 
 def main():
-    client_config = {"protocol": "uart", "port": "COM3", "baudrate": 115200, "timeout":5.0}
-    # client_config = {"protocol": "udp", "host": "127.0.0.1", "port": 8485}
-
     with create_client(**client_config) as client:
         client.apdu_plain(CMD_RESET_CARD(), 0x90, 0x00, "Reset memory")
         fs_XXL(client)

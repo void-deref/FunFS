@@ -6,6 +6,13 @@ from abc import ABC, abstractmethod
 import time
 from utils import bytes_to_hex, hex_to_bytes, SW_list
 
+TEST_UART = True
+client_config = {}
+
+if TEST_UART:
+    client_config = {"protocol": "uart", "port": "COM3", "baudrate": 115200, "timeout":5.0}
+else: # UDP
+    client_config = {"protocol": "udp", "host": "127.0.0.1", "port": 8485}
 
 class BaseClass(ABC):
     
@@ -56,7 +63,7 @@ class BaseClass(ABC):
         description, info_text = self._parse_sw(sw1, sw2)
 
         if len(resp) > 2:
-            print(f'<< {bytes_to_hex(resp)}')
+            print(f'<< {bytes_to_hex(resp[:-2])}')
         print(f'<< {sw1:02x}{sw2:02x} [{description}{info_text}]')
 
         return sw1, sw2
@@ -88,12 +95,12 @@ class BaseClass(ABC):
 
 
     @abstractmethod
-    def _send(self, cmd:bytes, cmd_len:int):
+    def _send(self, cmd:bytes):
         pass
 
 
     @abstractmethod
-    def _receive(self, resp_len:int) -> bytes:
+    def _receive(self) -> bytes:
         pass
 
     

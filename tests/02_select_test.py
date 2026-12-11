@@ -2,7 +2,7 @@
 # from pathlib import Path
 # sys.path.append(str(Path(__file__).resolve().parents[1]))
 
-from base_client import BaseClass
+from base_client import BaseClass, client_config
 from udp_client import UDPClient
 from uart_client import UARTClient
 from iso7816 import *
@@ -78,9 +78,6 @@ def select_fs_XXL(client:BaseClass):
 
 
 def main():
-    client_config = {"protocol": "uart", "port": "COM3", "baudrate": 115200, "timeout":5.0}
-    # client_config = {"protocol": "udp", "host": "127.0.0.1", "port": 8485}
-
     with create_client(**client_config) as client:
         select_fs_XXL(client)
     

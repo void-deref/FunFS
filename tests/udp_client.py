@@ -12,11 +12,11 @@ class UDPClient(BaseClass):
         self.port = port
         self.socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
-    def _send(self, cmd:bytes, cmd_len:int=260):
+    def _send(self, cmd:bytes):
         self.socket.send(cmd)
     
-    def _receive(self, resp_len:int=260) -> bytes:
-        return self.socket.recv(resp_len)
+    def _receive(self) -> bytes:
+        return self.socket.recv(260) # 260 - the maximum bytes the UDP interface is ready to accept
     
     def _connect(self):
         print(f"[INFO]: Connected to\n[INFO]: IP {self.host}\n[INFO]: Port {self.port}\n")

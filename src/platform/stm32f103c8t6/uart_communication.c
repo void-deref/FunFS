@@ -1,4 +1,5 @@
 #include "uart_communication.h"
+#include "iso7816_apdu.h"
 
 UART_HandleTypeDef huart1;
 static void MX_GPIO_Init(void);
@@ -20,11 +21,9 @@ uint8_t
 uart_receive(uint8_t *cdata)
 {
     uint8_t len = 0;
-    HAL_UART_Receive(&huart1, cdata, 5, HAL_MAX_DELAY);
+    HAL_UART_Receive(&huart1, cdata, APDU_BUFFER_LEN, HAL_MAX_DELAY);
     len = cdata[4];
-    if (len != 0x00) {
-        HAL_UART_Receive(&huart1, &cdata[5], len, HAL_MAX_DELAY);
-    }
+    
     return len;
 }
 
