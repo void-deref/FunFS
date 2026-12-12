@@ -118,8 +118,8 @@ void dbg_print_va(ValidityArea *va)
         "    node: %02X\n"
         "    fid:  %02X\n\n",
         va->parent_dir.iNode, va->parent_dir.fid,
-        va->curr_dir.iNode, va->curr_dir.fid,
-        va->curr_file.iNode, va->curr_file.fid);
+        va->curr_DF.iNode, va->curr_DF.fid,
+        va->curr_EF.iNode, va->curr_EF.fid);
 }
 
 void dbg_print_hex(uint8_t *data, uint32_t len)

@@ -31,6 +31,7 @@ if(DEBUG_MODE)
     set(FUNFS_SRC "FunFS_src")
     add_subdirectory(src)
     add_subdirectory(src/platform/simulator)
+
     add_executable(${FUNFS_EXEC}
         main.c
     )
@@ -67,7 +68,7 @@ else()
         -Wall
         -Wno-format
         -O0
-        -std=c99
+        -std=c17
         -g
         -mcpu=cortex-m3
         -fdata-sections -ffunction-sections
@@ -83,6 +84,7 @@ else()
 
     add_subdirectory(src)
     add_subdirectory(src/platform/stm32f103c8t6)
+
     add_executable(${FUNFS_EXEC}.elf
         ${PROJECT_SOURCE_DIR}/main.c
         ${PROJECT_SOURCE_DIR}/src/platform/stm32f103c8t6/startup_stm32f103xb.s
@@ -106,7 +108,7 @@ else()
 
     add_custom_command(TARGET ${FUNFS_EXEC}.elf
         POST_BUILD
-        COMMAND ${OBJCOPY} -O binary ${FUNFS_EXEC}.elf ${PROJECT_SOURCE_DIR}/${FUNFS_EXEC}.bin
+        COMMAND ${OBJCOPY} -O binary ${FUNFS_EXEC}.elf ${PROJECT_SOURCE_DIR}/build/${FUNFS_EXEC}.bin
         BYPRODUCTS ${FUNFS_EXEC}.bin
     )
 

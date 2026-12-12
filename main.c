@@ -56,7 +56,7 @@ main(int argc, char *argv[])
 
 #else
 #include "main.h"
-#include "uart_communication.h"
+#include "stm32f103c8t6/uart_communication.h"
 
 void SystemClock_Config(void);
 

@@ -4,13 +4,6 @@
 #include "iso7816_helpers.h"
 #include "simulator/debug.h"
 
-// #if defined(FUNFS_DBG_MODE)
-//     #include "simulator/flash_simu.h"
-//     #include <string.h>
-// #else
-//     #include "uart_communication.h"
-// #endif /* FUNFS_DBG_MODE */
-
 static ValidityArea va;
 
 ISO_SW
@@ -85,8 +78,8 @@ iso_create_file(Apdu* apdu)
 	ISO_SW result = SW_OK;
 	INode inode;
 
-	INode* inode_array  = (INode*)va.sblk.inodes_start;
-	INode* curr_df      = (INode*)&inode_array[va.curr_dir.iNode];
+	INode* inode_array = (INode*)va.sblk.inodes_start;
+	INode* curr_df     = (INode*)&inode_array[va.curr_DF.iNode];
 	FolderData* curr_df_data = PTR_FolderData(curr_df);
 
 	do {
@@ -143,7 +136,7 @@ iso_select_by_name(const uint16_t fid)
 	ISO_SW result = SW_UNKNOWN;
 
 	INode* inode_array = (INode*)va.sblk.inodes_start;
-	INode* currentDf   = (INode*)&inode_array[va.curr_dir.iNode];
+	INode* curr_df     = (INode*)&inode_array[va.curr_DF.iNode];
 
 	do {
 		hlp_va_set_current_ef(&va, FID_RESERVED_1, FID_RESERVED_1);
@@ -157,7 +150,7 @@ iso_select_by_name(const uint16_t fid)
 
 		uint32_t count = 0;
 		// get the 'count' of files in current folder.
-		if ((result = hlp_read_data(df_children_count(currentDf), (uint8_t*)&count,  sizeof(uint32_t))) != SW_OK) {
+		if ((result = hlp_read_data(df_children_count(curr_df), (uint8_t*)&count,  sizeof(uint32_t))) != SW_OK) {
 			break;
 		}
 
@@ -166,23 +159,23 @@ iso_select_by_name(const uint16_t fid)
 
 		for (i = 0; i < count; ++i) {
 			// read from current DF's payload region an info about subsequent child. 
-			if ((result = hlp_read_data((uint32_t)&df_children_list(currentDf)[i], (uint8_t*)&next, sizeof(FileID))) != SW_OK) {
+			if ((result = hlp_read_data((uint32_t)&df_children_list(curr_df)[i], (uint8_t*)&next, sizeof(FileID))) != SW_OK) {
 				break;
 			}
 
 			if (fid == next.fid) {
-				currentDf = (INode*)&inode_array[next.iNode];
+				curr_df = (INode*)&inode_array[next.iNode];
 
 				// If the file we have found isn't of type DF, then leave the current folder as current one,
 				// and update the 'current file' field of VA and then return.
-				if (currentDf->desc[0] != ft_DF) {
+				if (curr_df->desc[0] != ft_DF) {
 					hlp_va_set_current_ef(&va, next.fid, next.iNode);
 					break;
 				}
 
 				// Otherwise, update the 'parent DF/child DF' values.
-				uint16_t parent_idx = df_children_list(currentDf)[1].iNode;
-				uint16_t parent_fid = df_children_list(currentDf)[1].fid;
+				uint16_t parent_idx = df_children_list(curr_df)[1].iNode;
+				uint16_t parent_fid = df_children_list(curr_df)[1].fid;
 
 				hlp_va_set_parent_df(&va, parent_fid, parent_idx); // Current dir becomes 'parent'
 				hlp_va_set_current_df(&va, next.fid, next.iNode);  // the one we're looking for becomes 'current'
@@ -246,24 +239,25 @@ iso_select(Apdu* apdu)
 ISO_SW
 iso_activate(Apdu* apdu)
 {
-	ISO_SW   result    = SW_INCORRECT_P1P2;
-	uint16_t idx       = va.curr_file.iNode;
+	ISO_SW result      = SW_INCORRECT_P1P2;
 	INode* inode_array = NULL;
-	INode* curr_file   = NULL;
+	INode* target      = NULL;
 
 	do {
 		if (apdu->header.p1 != 0x00 || apdu->header.p2 != 0x00) {
 			break;
 		}
+
+        uint16_t idx = va.curr_EF.iNode;
 		if (idx == FID_RESERVED_1) {    // current EF isn't set. Thus we're about to
-			idx = va.curr_dir.iNode; // activate the current DF.
+			idx = va.curr_DF.iNode; // activate the current DF.
 		}
 	
-		inode_array  = (INode*)va.sblk.inodes_start;
-		curr_file = (INode*)&inode_array[idx];
+		inode_array = (INode*)va.sblk.inodes_start;
+		target      = (INode*)&inode_array[idx];
 	
-		curr_file->lcs = LCS_ACTIVATED;
-		result = SW_OK;
+		target->lcs = LCS_ACTIVATED;
+		result      = SW_OK;
 	} while (0);
 
 	return result;
@@ -272,19 +266,19 @@ iso_activate(Apdu* apdu)
 ISO_SW
 iso_read_binary(Apdu* apdu)
 {
-	uint16_t data_len  = apdu->header.len;
-	ISO_SW   result    = SW_CMD_INCOMPATIBLE_WITH_FILE_STRUCT;
-	uint32_t offset    = (((uint16_t)apdu->header.p1 << 8) | ((uint16_t)apdu->header.p2 & 0x00FF));
+	uint16_t data_len = apdu->header.len;
+	ISO_SW   result   = SW_CMD_INCOMPATIBLE_WITH_FILE_STRUCT;
+	uint32_t offset   = (((uint16_t)apdu->header.p1 << 8) | ((uint16_t)apdu->header.p2 & 0x00FF));
 	
 	INode* inode_array = (INode*)va.sblk.inodes_start;
-	INode* currentEf   = (INode*)&inode_array[va.curr_file.iNode];
+	INode* curr_ef     = (INode*)&inode_array[va.curr_EF.iNode];
 
 	do {
-		if (currentEf->desc[0] != ft_EF) {
+		if (curr_ef->desc[0] != ft_EF) {
 			break;
 		}
 
-		if ((result = hlp_read_data(currentEf->data + offset, apdu->buffer, data_len)) != SW_OK) {
+		if ((result = hlp_read_data(curr_ef->data + offset, apdu->buffer, data_len)) != SW_OK) {
 			break;
 		}
 		
@@ -303,17 +297,17 @@ iso_write_binary(Apdu* apdu)
 	uint32_t offset   = (((uint16_t)apdu->header.p1 << 8) | ((uint16_t)apdu->header.p2 & 0x00FF));
     
 	INode* inode_array = (INode*)va.sblk.inodes_start;
-	INode* currentEf   = (INode*)&inode_array[va.curr_file.iNode];
+	INode* curr_ef   = (INode*)&inode_array[va.curr_EF.iNode];
     
 	ISO_SW   result   = SW_CMD_INCOMPATIBLE_WITH_FILE_STRUCT;
     
 	do {
-		if (currentEf->desc[0] != ft_EF) {
+		if (curr_ef->desc[0] != ft_EF) {
 			break;
 		}
 		result = SW_INCORRECT_P1P2;
 
-		if ((result = hlp_write_data(currentEf->data + offset, data, data_len)) != SW_OK) {
+		if ((result = hlp_write_data(curr_ef->data + offset, data, data_len)) != SW_OK) {
 			break;
 		}
 

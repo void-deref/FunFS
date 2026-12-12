@@ -34,15 +34,15 @@ hlp_va_set_parent_df(ValidityArea* va, uint16_t fid, uint16_t node)
 void
 hlp_va_set_current_df(ValidityArea* va, uint16_t fid, uint16_t node)
 {
-	va->curr_dir.fid   = fid;
-	va->curr_dir.iNode = node;
+	va->curr_DF.fid   = fid;
+	va->curr_DF.iNode = node;
 }
 
 void
 hlp_va_set_current_ef(ValidityArea* va, uint16_t fid, uint16_t node)
 {
-	va->curr_file.fid   = fid;
-	va->curr_file.iNode = node;
+	va->curr_EF.fid   = fid;
+	va->curr_EF.iNode = node;
 }
 
 ISO_SW
@@ -383,14 +383,14 @@ data_block_for_df(ValidityArea* va, INode* new_df_node)
 		}
 
 		// MIND THE SEQUENCE! firstable update the parent, and only after current.
-		hlp_va_set_parent_df(va, va->curr_dir.fid, va->curr_dir.iNode); // Current dir becomes 'parent'
+		hlp_va_set_parent_df(va, va->curr_DF.fid, va->curr_DF.iNode); // Current dir becomes 'parent'
 		hlp_va_set_current_df(va, new_df_node->fid, va->sblk.inodes_count);  // New one becomes 'current'
 		
 		// In each newly created dir, the first two records goes for itself and its parent
 		uint32_t count = 0;
 
 		
-		if ((result = hlp_write_data((uint32_t)&df_children_list(new_df_node)[count++], (uint8_t*)&va->curr_dir, sizeof(FileID))) != SW_OK) {
+		if ((result = hlp_write_data((uint32_t)&df_children_list(new_df_node)[count++], (uint8_t*)&va->curr_DF, sizeof(FileID))) != SW_OK) {
 			break;
 		}
 		if ((result = hlp_write_data((uint32_t)&df_children_list(new_df_node)[count++], (uint8_t*)&va->parent_dir,  sizeof(FileID))) != SW_OK) {
@@ -431,7 +431,7 @@ add_record_to_parent(ValidityArea* va, INode* current)
 	// choose the parent depending on file type to be created:
 	// If we're about to create an EF, then we should start updating the 'size' field from current folder.
 	// Otherwise we need to proceed from parent folder.
-	uint16_t idx        = (current->desc[0] == ft_DF) ? va->parent_dir.iNode : va->curr_dir.iNode;
+	uint16_t idx        = (current->desc[0] == ft_DF) ? va->parent_dir.iNode : va->curr_DF.iNode;
 	INode* inode_array  = (INode*)va->sblk.inodes_start;
 	INode* curr_df      = (INode*)&inode_array[idx];
 	FolderData* folder_data = PTR_FolderData(curr_df);

@@ -121,8 +121,8 @@ typedef struct {
 
 typedef struct {
 	FileID     parent_dir;
-	FileID     curr_dir;
-	FileID     curr_file;
+	FileID     curr_DF;
+	FileID     curr_EF;
 	SuperBlock sblk;
 	uint32_t   sblk_offset;
 } ValidityArea;

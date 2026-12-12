@@ -1,9 +1,10 @@
-#include "udp_communication.h"
-#include "debug.h"
 
 #include <stdio.h>
-#include <string.h>
 #include <signal.h>
+
+#include "udp_communication.h"
+#include "debug.h"
+#include "iso7816_apdu.h"
 
 static struct sockaddr_in server_addr = {0};
 static struct sockaddr_in client_addr = {0};
