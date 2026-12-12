@@ -1,4 +1,4 @@
-from utils import lv_hex, lv_list, bytes_to_hex
+from utils import lv_hex, lv_list, bytes_to_hex, hex_to_bytes
 from enum import IntEnum, StrEnum
 
 
@@ -38,8 +38,8 @@ class Command:
 class CMD_SELECT(Command):
     P1_BY_FID  = 0x00
     P1_BY_PATH = 0x08
-    def __init__(self, p1:int, cdata:str|list):
-        super().__init__(0x00, InsType.SELECT, p1, 0x00)
+    def __init__(self, selection_type:int, cdata:str|list):
+        super().__init__(0x00, InsType.SELECT, selection_type, 0x00)
         self.cmd += lv_list(cdata)
 
 
@@ -99,3 +99,17 @@ class CMD_RESET_CARD(Command):
 class CMD_GET_AVAILABLE_MEMORY(Command):
     def __init__(self):
         super().__init__(0x80, InsType.MEMORY, 0x00, 0x00)
+
+class CMD_WRITE(Command):
+    def __init__(self, offset_h:int, offset_l:int, payload:str|list):
+        super().__init__(0x00, InsType.WRITE, offset_h, offset_l)
+
+        if isinstance(payload, str):
+            payload = hex_to_bytes(payload)
+        
+        payload_len = len(payload)
+        if payload_len > 255:
+            raise ValueError(f"Payload length ({payload_len}) exceeds CDATA buffer capacity")
+        self.payload = payload
+
+        self.cmd += lv_list(payload)

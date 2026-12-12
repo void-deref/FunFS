@@ -2,21 +2,9 @@
 # from pathlib import Path
 # sys.path.append(str(Path(__file__).resolve().parents[1]))
 
-from base_client import BaseClass, client_config
-from udp_client import UDPClient
-from uart_client import UARTClient
+from config import create_client
+from base_client import BaseClass
 from iso7816 import *
-
-def create_client(protocol: str, **kwargs) -> BaseClass:
-    clients = {
-        "uart": UARTClient,
-        "udp": UDPClient,
-    }
-    client_cls = clients.get(protocol.lower())
-    if not client_cls:
-        raise ValueError(f"Неизвестный протокол: {protocol}")
-    return client_cls(**kwargs)
-
 
 def select_fs_XXL(client:BaseClass):
     """ see tests/simulator/01_create_fs.png for details of file hierarchy """
@@ -78,7 +66,7 @@ def select_fs_XXL(client:BaseClass):
 
 
 def main():
-    with create_client(**client_config) as client:
+    with create_client() as client:
         select_fs_XXL(client)
     
 main()

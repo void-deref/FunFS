@@ -8,7 +8,7 @@ if "%1"=="STM32" (
     echo "[INFO] Building stm32f103c8t6 version..."
     cmake -G "MinGW Makefiles" -DCMAKE_TOOLCHAIN_FILE=../arm-none-eabi-toolchain.cmake ..
 ) else (
-    echo "[INFO] Building 32-bit version..."
+    echo "[INFO] Building simulator version..."
     set "PATH=C:\msys64\mingw32\bin;%PATH%"
     cmake -DDEBUG_MODE=ON -DCMAKE_C_COMPILER=C:/msys64/mingw32/bin/gcc.exe ..
 )

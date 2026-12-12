@@ -91,6 +91,7 @@ else()
     
     target_include_directories(${FUNFS_EXEC}.elf
         PUBLIC ${PROJECT_SOURCE_DIR}/src
+        PUBLIC ${PROJECT_SOURCE_DIR}/src/platform
         PUBLIC ${PROJECT_SOURCE_DIR}/src/platform/stm32f103c8t6/Core/Inc
         PUBLIC ${PROJECT_SOURCE_DIR}/src/platform/stm32f103c8t6/Drivers/CMSIS/Device/ST/STM32F1xx/Include
         PUBLIC ${PROJECT_SOURCE_DIR}/src/platform/stm32f103c8t6/Drivers/CMSIS/Include

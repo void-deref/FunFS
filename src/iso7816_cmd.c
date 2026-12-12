@@ -1,13 +1,15 @@
-#include "iso7816_cmd.h"
+#include "flash_mngr.h"
+#include "iso7816.h"
+#include "iso7816_apdu.h"
 #include "iso7816_helpers.h"
 #include "simulator/debug.h"
 
-#if defined(FUNFS_DBG_MODE)
-    #include "simulator/flash_simu.h"
-    #include <string.h>
-#else
-    #include "uart_communication.h"
-#endif /* FUNFS_DBG_MODE */
+// #if defined(FUNFS_DBG_MODE)
+//     #include "simulator/flash_simu.h"
+//     #include <string.h>
+// #else
+//     #include "uart_communication.h"
+// #endif /* FUNFS_DBG_MODE */
 
 static ValidityArea va;
 

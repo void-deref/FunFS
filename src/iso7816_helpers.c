@@ -1,4 +1,5 @@
 #include "iso7816_helpers.h"
+#include "flash_mngr.h"
 #include <string.h>
 
 #define assert_eq(curr, expt, sw) \

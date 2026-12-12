@@ -1,0 +1,13 @@
+from base_client import BaseClass
+from udp_client import UDPClient
+from uart_client import UARTClient
+
+TEST_UART = True
+if TEST_UART:
+    client_config = {"port": "COM3", "baudrate": 115200, "timeout": 60.0}
+else:
+    client_config = {"host": "127.0.0.1", "port": 8485, "timeout": 120.0}
+
+def create_client() -> BaseClass:
+    client_cls = UARTClient if TEST_UART else UDPClient
+    return client_cls(**client_config)

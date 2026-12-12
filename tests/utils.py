@@ -153,6 +153,7 @@ def parse_tlv(target_tag:int, buffer:list) -> list[int]:
 SW_list = {
     0x9000: "OK",
     0x6100: "Response bytes still available (ISO 7816)",
+    0x6283: "Selected file is in deactivated state",
     0x6581: "Memory failure",
     0x6582: "Memory full",
     0x6601: "STK: HANDLER OVERFLOW",
@@ -174,20 +175,23 @@ SW_list = {
     0x6611: "STK: INVALID SERVICE ID",
     0x6612: "STK: TAR NOT DEFINED",
     0x6700: "Wrong length",
+    0x6703: "Attempt to write at odd address",
     0x6981: "Command incompatible with file structure",
-    0x6982: "Security condition not satisfied",
+    0x6982: "Security conditions not satisfied",
+    0x6984: "Data not usable",
     0x6985: "Conditions of use not satisfied",
     0x6a80: "The parameters in the data field are incorrect",
-    0x6a81: "Null pointer exception (project specific)",
+    0x6a81: "Function not supported",
     0x6a82: "File not found",
     0x6a83: "Wrong FID",
     0x6a84: "Not enough memory space",
-    0x6a85: "Array index out of bounds (project specific)",
+    0x6a85: "The 3F00 FID value is reserved for MF",
     0x6a86: "Incorrect P1 or P2 parameter",
     0x6a87: "Lc inconsistent with P1-P2",
     0x6a88: "Referenced data not found",
     0x6a89: "Transaction exception (project specific)",
-    0x6A8A: "File with the same FID is alredy exist in the current folder",
+    0x6A8a: "File with the same FID is alredy exist in the current folder",
+    0x6a8b: "Proprietary format not supported",
     0x6c00: "Response bytes still available (CAT)",
     0x6d00: "Instruction code not supported or invalid",
     0x6e00: "Class code not supported or invalid",
@@ -219,3 +223,21 @@ SW_list = {
     0x6882: "CLA not supported: SM not supported",
     0x6b00: "wrong parameters P1-P2",   
 }
+
+_BASE_HEX_PATTERN = bytes(range(256)).hex().upper()
+
+
+def hex_pattern_generator(bytes_len:int, start_byte:int = 0) -> str:
+
+    if bytes_len <= 0:
+        return ""
+
+    # Сдвигаем начало шаблона на нужный байт (1 байт = 2 hex-символа)
+    offset = (start_byte & 0xFF) * 2
+    shifted_pattern = _BASE_HEX_PATTERN[offset:] + _BASE_HEX_PATTERN[:offset]
+    pattern_len = len(shifted_pattern)  # 512 символов
+
+    bytes_len *= 2
+    repeats = (bytes_len + pattern_len - 1) // pattern_len
+
+    return (shifted_pattern * repeats)[:bytes_len]

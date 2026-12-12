@@ -2,29 +2,16 @@
 # from pathlib import Path
 # sys.path.append(str(Path(__file__).resolve().parents[1]))
 
-from base_client import BaseClass, client_config
-from udp_client import UDPClient
-from uart_client import UARTClient
+from config import create_client
 from iso7816 import *
 
-def create_client(protocol: str, **kwargs) -> BaseClass:
-    clients = {
-        "uart": UARTClient,
-        "udp": UDPClient,
-    }
-    client_cls = clients.get(protocol.lower())
-    if not client_cls:
-        raise ValueError(f"Неизвестный протокол: {protocol}")
-    return client_cls(**kwargs)
-
-
-def test_mf_20_EF(client_config, files_max:int):
+def test_mf_20_EF(files_max:int):
     """
     Create 20 EFs under MF and fail on 21st
     """
     _10_bytes  = "0004"
 
-    with create_client(**client_config) as client:
+    with create_client() as client:
 
         client.apdu_plain(CMD_RESET_CARD(), 0x90, 0x00, "Reset memory")
 
@@ -50,13 +37,13 @@ def test_mf_20_EF(client_config, files_max:int):
             )
 
 
-def test_mf_20_DF(client_config, files_max:int):
+def test_mf_20_DF(files_max:int):
     """
     Create 20 DFs under MF and fail on 21st
     """
     _10_bytes  = "0004"
 
-    with create_client(**client_config) as client:
+    with create_client() as client:
 
         client.apdu_plain(CMD_RESET_CARD(), 0x90, 0x00, "Reset memory")
 
@@ -84,14 +71,14 @@ def test_mf_20_DF(client_config, files_max:int):
             client.apdu_plain(CMD_SELECT(CMD_SELECT.P1_BY_PATH, "3F00"), 0x90, 0x00, "Select MF")
 
 
-def test_mf_7_df_20_EF(client_config, df_total, ef_total:int):
+def test_mf_7_df_20_EF(df_total, ef_total:int):
     """
     Create 7 DFs under MF and fail on 8th.
     Also in each DF create 20 EFs and fail on each 21st.
     """
     _10_bytes  = "0004"
    
-    with create_client(**client_config) as client:
+    with create_client() as client:
         
         client.apdu_plain(CMD_RESET_CARD(), 0x90, 0x00, "Reset memory")
 
@@ -145,14 +132,14 @@ def test_mf_7_df_20_EF(client_config, df_total, ef_total:int):
                 ef_sw2 = 0x00
 
 
-def test_nesting_7_df_20_EF(client_config, df_total, ef_total:int):
+def test_nesting_7_df_20_EF(df_total, ef_total:int):
     """
     Create nesting hierarchy with 7 DFs and fail on 8th.
     Also in each DF create 20 EFs and fail on each 21st.
     """
     _10_bytes  = "0004"
    
-    with create_client(**client_config) as client:
+    with create_client() as client:
         
         client.apdu_plain(CMD_RESET_CARD(), 0x90, 0x00, "Reset memory")
 
@@ -206,10 +193,9 @@ def test_nesting_7_df_20_EF(client_config, df_total, ef_total:int):
 
 
 def main():
-    test_mf_20_EF(client_config, 22)
-    test_mf_20_DF(client_config, 22)
-    test_mf_7_df_20_EF(client_config, 9, 22)
-    test_nesting_7_df_20_EF(client_config, 9, 20)
-
+    test_mf_20_EF(22)
+    test_mf_20_DF(22)
+    test_mf_7_df_20_EF(9, 22)
+    test_nesting_7_df_20_EF(9, 20)
 
 main()
