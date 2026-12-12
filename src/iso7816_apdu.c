@@ -4,8 +4,7 @@
 #if defined(FUNFS_DBG_MODE)
     #include "simulator/udp_communication.h"
 #else
-    // #include "main.h"
-    #include "uart_communication.h"
+    #include "stm32f103c8t6/uart_communication.h"
 #endif /* FUNFS_DBG_MODE */
 
 ISO_SW

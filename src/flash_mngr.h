@@ -1,5 +1,5 @@
-#ifndef FUNFS_FLASH_STM32F103
-#define FUNFS_FLASH_STM32F103
+#ifndef FUNFS_FLASH_MNGR_H
+#define FUNFS_FLASH_MNGR_H
 
 #include <stdint.h>
 #include "iso7816.h"
@@ -58,4 +58,4 @@ mm_Result mm_mass_erase(void);
 uint32_t mm_get_available_memory(void);
 uint32_t mm_get_start_address(void);
 
-#endif /* FUNFS_FLASH_STM32F103 */
+#endif /* FUNFS_FLASH_MNGR_H */

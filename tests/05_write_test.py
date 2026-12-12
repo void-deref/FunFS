@@ -48,7 +48,7 @@ def main():
     payload = hex_pattern_generator(1000, 0)
     with create_client() as client:
         create_files(client, 2, "00FF")
-        write_to(client, fid="3F02", offset=0x0001, data=payload)
-        write_to(client, fid="3F01", offset=0x0000, data=payload)
+        write_to(client, fid="3F02", offset=0x0000, data=payload)
+        write_to(client, fid="3F01", offset=0x0001, data=payload)
 
 main()
