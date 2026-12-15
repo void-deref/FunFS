@@ -278,6 +278,16 @@ iso_read_binary(Apdu* apdu)
 			break;
 		}
 
+        if (offset > curr_ef->size || (offset == curr_ef->size && data_len > 0)) {
+			result = SW_INCORRECT_P1P2;
+			break;
+		}
+
+        if (offset + data_len > curr_ef->size) {
+			result = SW_WRONG_LENGTH;
+			break;
+		}
+
 		if ((result = hlp_read_data(curr_ef->data + offset, apdu->buffer, data_len)) != SW_OK) {
 			break;
 		}
@@ -305,12 +315,17 @@ iso_write_binary(Apdu* apdu)
 		if (curr_ef->desc[0] != ft_EF) {
 			break;
 		}
-		result = SW_INCORRECT_P1P2;
-
+		if (offset > curr_ef->size || (offset == curr_ef->size && data_len > 0)) {
+			result = SW_INCORRECT_P1P2;
+			break;
+		}
+        if (offset + data_len > curr_ef->size) {
+			result = SW_WRONG_LENGTH; // или SW_END_OF_FILE (0x6282)
+			break;
+		}
 		if ((result = hlp_write_data(curr_ef->data + offset, data, data_len)) != SW_OK) {
 			break;
 		}
-
 		result = SW_OK;
 	} while (0);
 

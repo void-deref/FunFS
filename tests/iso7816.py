@@ -113,3 +113,11 @@ class CMD_WRITE(Command):
         self.payload = payload
 
         self.cmd += lv_list(payload)
+
+class CMD_READ(Command):
+    def __init__(self, offset_h:int, offset_l:int, le:int):
+        super().__init__(0x00, InsType.READ, offset_h, offset_l)
+
+        if le > 255:
+            raise ValueError(f"Assigning ({le}) value to Le field which exceeds CDATA buffer capacity")
+        self.cmd += [le]
