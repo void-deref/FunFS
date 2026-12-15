@@ -64,7 +64,7 @@ def read_from(client:BaseClass, fid:str, offset:int, length:int, chunk_size:int 
             CMD_READ(off_h, off_l, le),
             0x90,
             0x00,
-            f"Read {le} bytes at offset {off_h:02x}{off_l:02x}"
+            f"Read from offset {off_h:02x}{off_l:02x}"
         )
 
         result.extend(resp)

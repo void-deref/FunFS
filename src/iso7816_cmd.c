@@ -9,109 +9,109 @@ static ValidityArea va;
 ISO_SW
 iso_initialize(void)
 {
-	ISO_SW result = SW_MEMORY_FAILURE;
-	do {
-		memset((uint8_t*)&va, 0x00, sizeof(ValidityArea));
+    ISO_SW result = SW_MEMORY_FAILURE;
+    do {
+        memset((uint8_t*)&va, 0x00, sizeof(ValidityArea));
 
-		mm_set_nvm_boundaries(&va);
-		
-		// Read the 'Super Block' and find out whether the file system is already initialized.
-		if ((result = hlp_read_data(va.sblk_offset, (uint8_t*)&va.sblk, sizeof(SuperBlock))) != SW_OK) {
-			break;
-		}
+        mm_set_nvm_boundaries(&va);
+        
+        // Read the 'Super Block' and find out whether the file system is already initialized.
+        if ((result = hlp_read_data(va.sblk_offset, (uint8_t*)&va.sblk, sizeof(SuperBlock))) != SW_OK) {
+            break;
+        }
 
-		// IF: the file system is already initialized, then just set the MF as the current folder and bail out.
-		if (va.sblk.magic == 0xCAFEBABE) {
-			hlp_va_set_current_df(&va, FID_MASTER_FILE, 0x00); // Set the MF as the current dir
-			hlp_va_set_parent_df( &va, 0x00,0x00); // The master file hasn't parent dir.
-			hlp_va_set_current_ef(&va, FID_RESERVED_1, FID_RESERVED_1); // At startup there is no currently selected EF.
-			result = SW_OK;
-			break;
-		}
+        // IF: the file system is already initialized, then just set the MF as the current folder and bail out.
+        if (va.sblk.magic == 0xCAFEBABE) {
+            hlp_va_set_current_df(&va, FID_MASTER_FILE, 0x00); // Set the MF as the current dir
+            hlp_va_set_parent_df( &va, 0x00,0x00); // The master file hasn't parent dir.
+            hlp_va_set_current_ef(&va, FID_RESERVED_1, FID_RESERVED_1); // At startup there is no currently selected EF.
+            result = SW_OK;
+            break;
+        }
 
-		result = SW_MEMORY_FULL;
-		// OTHERWISE: this is the very first run: no MF, no file system, no nothing.
-		if ((va.sblk_offset = mm_allocate(sizeof(SuperBlock))) == 0) { // allocate space for the SuperBlock
-			break;
-		}
+        result = SW_MEMORY_FULL;
+        // OTHERWISE: this is the very first run: no MF, no file system, no nothing.
+        if ((va.sblk_offset = mm_allocate(sizeof(SuperBlock))) == 0) { // allocate space for the SuperBlock
+            break;
+        }
 
-		uint32_t inode_table_size = INODE_TABLE_SIZE;	// allocate 10% of available memory for the Inodes table.
-		if ((va.sblk.inodes_start = mm_allocate(inode_table_size)) == 0) {
-			break;
-		}
+        uint32_t inode_table_size = INODE_TABLE_SIZE;	// allocate 10% of available memory for the Inodes table.
+        if ((va.sblk.inodes_start = mm_allocate(inode_table_size)) == 0) {
+            break;
+        }
 
-		va.sblk.magic           = 0xCAFEBABE;
-		va.sblk.inodes_count    = 0x00;
-		va.sblk.inodes_capacity = inode_table_size / sizeof(INode);	// 1024 / 64 = 96
-		result = hlp_write_data(va.sblk_offset, (uint8_t*)&va.sblk, sizeof(SuperBlock));
-			
-	} while (0);
+        va.sblk.magic           = 0xCAFEBABE;
+        va.sblk.inodes_count    = 0x00;
+        va.sblk.inodes_capacity = inode_table_size / sizeof(INode);	// 1024 / 64 = 96
+        result = hlp_write_data(va.sblk_offset, (uint8_t*)&va.sblk, sizeof(SuperBlock));
+            
+    } while (0);
 
-	DBG_PRINT_VARG(
-		"VA           size:       %d bytes\n"
-		"Inode        size:       %d bytes\n"
-		"Max entries in DF:       %d 'FileID's\n",
-		sizeof(ValidityArea),
-		sizeof(INode),
-		sizeof(FolderData) / sizeof(FileID) - 1
-	)
-	DBG_PRINT_VARG(
-		"\nSuperBlock size:         %d bytes\n"
-		"  super block start:     0x%04x\n"
-		"  inodes_start:          0x%04x\n"
-		"  inodes table capacity: %d 'INode's\n\n"
-		"available memory:        %d bytes\n\n",
-		sizeof(SuperBlock),
-		va.sblk_offset,
-		va.sblk.inodes_start,
-		va.sblk.inodes_capacity,
-		DBG_GET_AVAIL_MEMORY()
-		
-	)
+    DBG_PRINT_VARG(
+        "VA           size:       %d bytes\n"
+        "Inode        size:       %d bytes\n"
+        "Max entries in DF:       %d 'FileID's\n",
+        sizeof(ValidityArea),
+        sizeof(INode),
+        sizeof(FolderData) / sizeof(FileID) - 1
+    )
+    DBG_PRINT_VARG(
+        "\nSuperBlock size:         %d bytes\n"
+        "  super block start:     0x%04x\n"
+        "  inodes_start:          0x%04x\n"
+        "  inodes table capacity: %d 'INode's\n\n"
+        "available memory:        %d bytes\n\n",
+        sizeof(SuperBlock),
+        va.sblk_offset,
+        va.sblk.inodes_start,
+        va.sblk.inodes_capacity,
+        DBG_GET_AVAIL_MEMORY()
+        
+    )
 
-	return result;
+    return result;
 }
 
 ISO_SW
 iso_create_file(Apdu* apdu)
 {
-	ISO_SW result = SW_OK;
-	INode inode;
+    ISO_SW result = SW_OK;
+    INode inode;
 
-	INode* inode_array = (INode*)va.sblk.inodes_start;
-	INode* curr_df     = (INode*)&inode_array[va.curr_DF.iNode];
-	FolderData* curr_df_data = PTR_FolderData(curr_df);
+    INode* inode_array = (INode*)va.sblk.inodes_start;
+    INode* curr_df     = (INode*)&inode_array[va.curr_DF.iNode];
+    FolderData* curr_df_data = PTR_FolderData(curr_df);
 
-	do {
-		if (apdu->header.p1 != 0x00 || apdu->header.p2 != 0x00) {
+    do {
+        if (apdu->header.p1 != 0x00 || apdu->header.p2 != 0x00) {
             result = SW_INCORRECT_P1P2;
-			break;
-		}
+            break;
+        }
 
         result = SW_MEMORY_FULL;
-		// we cant't create more than 'inodes_capacity' files.
-		if (va.sblk.inodes_count >= va.sblk.inodes_capacity) {
-			break;
-		}
+        // we cant't create more than 'inodes_capacity' files.
+        if (va.sblk.inodes_count >= va.sblk.inodes_capacity) {
+            break;
+        }
 
         // check that current folder has enough room to allocate for a file to be created
         if (((uint32_t)curr_df_data != 0xFFFFFFFF) && (curr_df_data->children_count >= DF_CHILDREN_LIST_LEN)) {
             break;
         }
 
-		memset((uint8_t*)&inode, 0x00, sizeof(INode));
-		
-		if ((result = hlp_parse_params(&inode, apdu)) != SW_OK) {
-			break;
-		}
-		
+        memset((uint8_t*)&inode, 0x00, sizeof(INode));
+        
+        if ((result = hlp_parse_params(&inode, apdu)) != SW_OK) {
+            break;
+        }
+        
         if ((result = hlp_check_fid(&inode, curr_df_data, &va)) != SW_OK) {
             break;
         }
 
-		if ((result = hlp_check_params(&inode)) != SW_OK) {
-			break;
-		}
+        if ((result = hlp_check_params(&inode)) != SW_OK) {
+            break;
+        }
 
         if ((result = hlp_allocate_data_block(&va, &inode)) != SW_OK) {
             break;
@@ -119,217 +119,212 @@ iso_create_file(Apdu* apdu)
 
         if ((result = hlp_store_inode(&va, &inode)) != SW_OK) {
             break;
-		}
+        }
 
-		DBG_PRINT_SUPERBLOCK(&va)
-		DBG_PRINT_INODE(&inode)
-	} while (0);
-	
-	DBG_PRINT_VARG("available memory: %d\n", DBG_GET_AVAIL_MEMORY());
+        DBG_PRINT_SUPERBLOCK(&va)
+        DBG_PRINT_INODE(&inode)
+    } while (0);
+    
+    DBG_PRINT_VARG("available memory: %d\n", DBG_GET_AVAIL_MEMORY());
 
-	return result;
+    return result;
 }
 
 static ISO_SW
 iso_select_by_name(const uint16_t fid)
 {
-	ISO_SW result = SW_UNKNOWN;
+    ISO_SW result = SW_UNKNOWN;
 
-	INode* inode_array = (INode*)va.sblk.inodes_start;
-	INode* curr_df     = (INode*)&inode_array[va.curr_DF.iNode];
+    INode* inode_array = (INode*)va.sblk.inodes_start;
+    INode* curr_df     = (INode*)&inode_array[va.curr_DF.iNode];
 
-	do {
-		hlp_va_set_current_ef(&va, FID_RESERVED_1, FID_RESERVED_1);
-		// special case: MF always present and is always accessible
-		if (fid == FID_MASTER_FILE) {
-			result = SW_OK;
-			hlp_va_set_current_df(&va, FID_MASTER_FILE, 0x00);
-			hlp_va_set_parent_df(&va, 0x00, 0x00);
-			break;
-		}
+    do {
+        hlp_va_set_current_ef(&va, FID_RESERVED_1, FID_RESERVED_1);
+        // special case: MF always present and is always accessible
+        if (fid == FID_MASTER_FILE) {
+            result = SW_OK;
+            hlp_va_set_current_df(&va, FID_MASTER_FILE, 0x00);
+            hlp_va_set_parent_df(&va, 0x00, 0x00);
+            break;
+        }
 
-		uint32_t count = 0;
-		// get the 'count' of files in current folder.
-		if ((result = hlp_read_data(df_children_count(curr_df), (uint8_t*)&count,  sizeof(uint32_t))) != SW_OK) {
-			break;
-		}
+        uint32_t count = 0;
+        // get the 'count' of files in current folder.
+        if ((result = hlp_read_data(df_children_count(curr_df), (uint8_t*)&count,  sizeof(uint32_t))) != SW_OK) {
+            break;
+        }
 
-		FileID next;
-		uint32_t i;
+        FileID next;
+        uint32_t i;
 
-		for (i = 0; i < count; ++i) {
-			// read from current DF's payload region an info about subsequent child. 
-			if ((result = hlp_read_data((uint32_t)&df_children_list(curr_df)[i], (uint8_t*)&next, sizeof(FileID))) != SW_OK) {
-				break;
-			}
+        for (i = 0; i < count; ++i) {
+            // read from current DF's payload region an info about subsequent child. 
+            if ((result = hlp_read_data((uint32_t)&df_children_list(curr_df)[i], (uint8_t*)&next, sizeof(FileID))) != SW_OK) {
+                break;
+            }
 
-			if (fid == next.fid) {
-				curr_df = (INode*)&inode_array[next.iNode];
+            if (fid == next.fid) {
+                curr_df = (INode*)&inode_array[next.iNode];
 
-				// If the file we have found isn't of type DF, then leave the current folder as current one,
-				// and update the 'current file' field of VA and then return.
-				if (curr_df->desc[0] != ft_DF) {
-					hlp_va_set_current_ef(&va, next.fid, next.iNode);
-					break;
-				}
+                // If the file we have found isn't of type DF, then leave the current folder as current one,
+                // and update the 'current file' field of VA and then return.
+                if (curr_df->desc[0] != ft_DF) {
+                    hlp_va_set_current_ef(&va, next.fid, next.iNode);
+                    break;
+                }
 
-				// Otherwise, update the 'parent DF/child DF' values.
-				uint16_t parent_idx = df_children_list(curr_df)[1].iNode;
-				uint16_t parent_fid = df_children_list(curr_df)[1].fid;
+                // Otherwise, update the 'parent DF/child DF' values.
+                uint16_t parent_idx = df_children_list(curr_df)[1].iNode;
+                uint16_t parent_fid = df_children_list(curr_df)[1].fid;
 
-				hlp_va_set_parent_df(&va, parent_fid, parent_idx); // Current dir becomes 'parent'
-				hlp_va_set_current_df(&va, next.fid, next.iNode);  // the one we're looking for becomes 'current'
-				break;
-			}
-		}
+                hlp_va_set_parent_df(&va, parent_fid, parent_idx); // Current dir becomes 'parent'
+                hlp_va_set_current_df(&va, next.fid, next.iNode);  // the one we're looking for becomes 'current'
+                break;
+            }
+        }
 
-		if (result != SW_OK) {
-			break;
-		}
+        if (result != SW_OK) {
+            break;
+        }
 
-		if (i >= count) {
-			result = SW_FILE_NOT_FOUND;
-			break;
-		}
-		result = SW_OK;
-	} while (0);
+        if (i >= count) {
+            result = SW_FILE_NOT_FOUND;
+            break;
+        }
+        result = SW_OK;
+    } while (0);
 
-	DBG_PRINT_VA(&va);
+    DBG_PRINT_VA(&va);
 
-	return result;
+    return result;
 }
 
 static ISO_SW
 iso_select_by_path(uint8_t* cdata, uint16_t cdata_len)
 {
-	ISO_SW   result = SW_FILE_NOT_FOUND;
-	uint16_t fid;
+    ISO_SW   result = SW_FILE_NOT_FOUND;
+    uint16_t fid;
 
-	do {
-		fid = hlp_get_short(cdata);
-		if ((result = iso_select_by_name(fid)) != SW_OK)
-			break; 
+    do {
+        fid = hlp_get_short(cdata);
+        if ((result = iso_select_by_name(fid)) != SW_OK)
+            break; 
 
-		cdata += 2;
-	} while (cdata_len -= 2);
-	
-	return result;
+        cdata += 2;
+    } while (cdata_len -= 2);
+    
+    return result;
 }
 
 ISO_SW
 iso_select(Apdu* apdu)
 {
-	uint8_t* cdata     = &apdu->buffer[APDU_OFFSET_CDATA];
-	uint16_t cdata_len = apdu->header.len;
-	ISO_SW result      = SW_INCORRECT_P1P2;
+    uint8_t* cdata     = &apdu->buffer[APDU_OFFSET_CDATA];
+    uint16_t cdata_len = apdu->header.len;
+    ISO_SW result      = SW_INCORRECT_P1P2;
 
-	do {
-		if (apdu->header.p1 == 0x00) {
-			result = iso_select_by_name(hlp_get_short(cdata));
-		} else if (apdu->header.p1 == 0x08) {
-			result = iso_select_by_path(cdata, cdata_len);
-		} else {
-			break;
-		}
-	} while (0);
+    do {
+        if (apdu->header.p1 == 0x00) {
+            result = iso_select_by_name(hlp_get_short(cdata));
+        } else if (apdu->header.p1 == 0x08) {
+            result = iso_select_by_path(cdata, cdata_len);
+        } else {
+            break;
+        }
+    } while (0);
 
-	return result;
+    return result;
 }
 
-ISO_SW
-iso_activate(Apdu* apdu)
-{
-	ISO_SW result      = SW_INCORRECT_P1P2;
-	INode* inode_array = NULL;
-	INode* target      = NULL;
 
-	do {
-		if (apdu->header.p1 != 0x00 || apdu->header.p2 != 0x00) {
-			break;
-		}
+ISO_SW
+lcs_handing(Apdu* apdu)
+{
+    ISO_SW result      = SW_OK;
+    INode* inode_array = NULL;
+    uint8_t ins = apdu->header.ins;
+
+    do {
+        if (apdu->header.p1 != 0x00 || apdu->header.p2 != 0x00) {
+            result = SW_INCORRECT_P1P2;
+            break;
+        }
 
         uint16_t idx = va.curr_EF.iNode;
-		if (idx == FID_RESERVED_1) {    // current EF isn't set. Thus we're about to
-			idx = va.curr_DF.iNode; // activate the current DF.
-		}
-	
-		inode_array = (INode*)va.sblk.inodes_start;
-		target      = (INode*)&inode_array[idx];
-	
-		target->lcs = LCS_ACTIVATED;
-		result      = SW_OK;
-	} while (0);
+        if (idx == FID_RESERVED_1) {    // current EF isn't set. Thus we're about to
+            idx = va.curr_DF.iNode; // activate the current DF.
+        }
+    
+        inode_array = (INode*)va.sblk.inodes_start;
+        hlp_write_data((uint32_t)&inode_array[idx].lcs, &ins, 1);
+        
+    } while (0);
 
-	return result;
+    return result;
 }
 
 ISO_SW
 iso_read_binary(Apdu* apdu)
 {
-	uint16_t data_len = apdu->header.len;
-	ISO_SW   result   = SW_CMD_INCOMPATIBLE_WITH_FILE_STRUCT;
-	uint32_t offset   = (((uint16_t)apdu->header.p1 << 8) | ((uint16_t)apdu->header.p2 & 0x00FF));
-	
-	INode* inode_array = (INode*)va.sblk.inodes_start;
-	INode* curr_ef     = (INode*)&inode_array[va.curr_EF.iNode];
+    uint16_t data_len = apdu->header.len;
+    ISO_SW   result = SW_OK;
+    uint32_t offset   = (((uint16_t)apdu->header.p1 << 8) | ((uint16_t)apdu->header.p2 & 0x00FF));
+    
+    INode* inode_array = (INode*)va.sblk.inodes_start;
+    INode* curr_ef     = (INode*)&inode_array[va.curr_EF.iNode];
 
-	do {
-		if (curr_ef->desc[0] != ft_EF) {
-			break;
-		}
+    do {
+        if (curr_ef->desc[0] != ft_EF) {
+            result = SW_CMD_INCOMPATIBLE_WITH_FILE_STRUCT;
+            break;
+        }
 
         if (offset > curr_ef->size || (offset == curr_ef->size && data_len > 0)) {
-			result = SW_INCORRECT_P1P2;
-			break;
-		}
+            result = SW_INCORRECT_P1P2;
+            break;
+        }
 
         if (offset + data_len > curr_ef->size) {
-			result = SW_WRONG_LENGTH;
-			break;
-		}
+            result = SW_WRONG_LENGTH;
+            break;
+        }
 
-		if ((result = hlp_read_data(curr_ef->data + offset, apdu->buffer, data_len)) != SW_OK) {
-			break;
-		}
-		
-		apdu->resp_len = data_len;
-		result = SW_OK;
-	} while (0);
+        result = hlp_read_data(curr_ef->data + offset, apdu->buffer, data_len);
+        apdu->resp_len = data_len;
+    } while (0);
 
-	return result;
+    return result;
 }
 
 ISO_SW
 iso_write_binary(Apdu* apdu)
 {
-	uint8_t* data     = &apdu->buffer[APDU_OFFSET_CDATA];
-	uint16_t data_len = apdu->header.len;
-	uint32_t offset   = (((uint16_t)apdu->header.p1 << 8) | ((uint16_t)apdu->header.p2 & 0x00FF));
+    uint8_t* data     = &apdu->buffer[APDU_OFFSET_CDATA];
+    uint16_t data_len = apdu->header.len;
+    uint32_t offset   = (((uint16_t)apdu->header.p1 << 8) | ((uint16_t)apdu->header.p2 & 0x00FF));
     
-	INode* inode_array = (INode*)va.sblk.inodes_start;
-	INode* curr_ef   = (INode*)&inode_array[va.curr_EF.iNode];
+    INode* inode_array = (INode*)va.sblk.inodes_start;
+    INode* curr_ef   = (INode*)&inode_array[va.curr_EF.iNode];
     
-	ISO_SW   result   = SW_CMD_INCOMPATIBLE_WITH_FILE_STRUCT;
+    ISO_SW result = SW_OK;
     
-	do {
-		if (curr_ef->desc[0] != ft_EF) {
-			break;
-		}
-		if (offset > curr_ef->size || (offset == curr_ef->size && data_len > 0)) {
-			result = SW_INCORRECT_P1P2;
-			break;
-		}
+    do {
+        if (curr_ef->desc[0] != ft_EF) {
+            result = SW_CMD_INCOMPATIBLE_WITH_FILE_STRUCT;
+            break;
+        }
+        if (offset > curr_ef->size || (offset == curr_ef->size && data_len > 0)) {
+            result = SW_INCORRECT_P1P2;
+            break;
+        }
         if (offset + data_len > curr_ef->size) {
-			result = SW_WRONG_LENGTH; // или SW_END_OF_FILE (0x6282)
-			break;
-		}
-		if ((result = hlp_write_data(curr_ef->data + offset, data, data_len)) != SW_OK) {
-			break;
-		}
-		result = SW_OK;
-	} while (0);
+            result = SW_WRONG_LENGTH; // или SW_END_OF_FILE (0x6282)
+            break;
+        }
+        result = hlp_write_data(curr_ef->data + offset, data, data_len);
+    } while (0);
 
-	return result;
+    return result;
 }
 
 ISO_SW
@@ -343,7 +338,7 @@ prop_reset_card(void)
         result = iso_initialize();
     } while (0);
 
-	return result;
+    return result;
 }
 
 ISO_SW

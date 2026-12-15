@@ -3,12 +3,14 @@ from enum import IntEnum, StrEnum
 
 
 class InsType(IntEnum):
-    SELECT = 0xA4
-    READ   = 0xB0
-    WRITE  = 0xD0
-    CREATE = 0xE0
-    RESET  = 0xFE
-    MEMORY = 0xFC
+    DEACTIVATE = 0x04
+    ACTIVATE   = 0x44
+    SELECT     = 0xA4
+    READ       = 0xB0
+    WRITE      = 0xD0
+    CREATE     = 0xE0
+    RESET      = 0xF0
+    AVAILABLE_MEMORY = 0xF2
 
 
 class Command:
@@ -98,7 +100,7 @@ class CMD_RESET_CARD(Command):
 
 class CMD_GET_AVAILABLE_MEMORY(Command):
     def __init__(self):
-        super().__init__(0x80, InsType.MEMORY, 0x00, 0x00)
+        super().__init__(0x80, InsType.AVAILABLE_MEMORY, 0x00, 0x00)
 
 class CMD_WRITE(Command):
     def __init__(self, offset_h:int, offset_l:int, payload:str|list):
@@ -121,3 +123,11 @@ class CMD_READ(Command):
         if le > 255:
             raise ValueError(f"Assigning ({le}) value to Le field which exceeds CDATA buffer capacity")
         self.cmd += [le]
+
+class CMD_ACTIVATE(Command):
+    def __init__(self):
+        super().__init__(0x00, InsType.ACTIVATE, 0x00, 0x00)
+
+class CMD_DEACTIVATE(Command):
+    def __init__(self):
+        super().__init__(0x00, InsType.DEACTIVATE, 0x00, 0x00)

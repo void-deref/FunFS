@@ -43,10 +43,12 @@ typedef enum {
 	ft_DF = 0x38, // Dedicated file
 } FileType;
 
-#define LCS_INITIALIZED 0x03
-#define LCS_ACTIVATED   0x05
-#define LCS_DEACTIVATED 0x04
-#define LCS_TERMINATED  0x0F
+typedef enum {
+    lcs_initialized = 0x03,
+    lcs_activated   = 0x05,
+    lcs_deactivated = 0x04,
+    lcs_terminated  = 0x0f
+} LCS;
 
 /** Access Mode Byte for DF (see ISO 78116-4, clause 9.3.2, table 17) */
 typedef struct {
