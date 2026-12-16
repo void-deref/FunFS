@@ -4,6 +4,7 @@ from enum import IntEnum, StrEnum
 
 class InsType(IntEnum):
     DEACTIVATE = 0x04
+    VERIFY     = 0x20
     ACTIVATE   = 0x44
     SELECT     = 0xA4
     READ       = 0xB0
@@ -131,3 +132,19 @@ class CMD_ACTIVATE(Command):
 class CMD_DEACTIVATE(Command):
     def __init__(self):
         super().__init__(0x00, InsType.DEACTIVATE, 0x00, 0x00)
+
+class CMD_VERIFY(Command):
+    VERIFY_PIN = 0x00
+    RESET_VERIFICATION_STATUS = 0x80
+    def __init__(self, mode:int, pin:str|list=None):
+        super().__init__(0x00, InsType.VERIFY, 0x00, mode)
+        
+        pin = pin or []
+        if isinstance(pin, str):
+            pin = hex_to_bytes(pin)
+
+        pin_len = len(pin)
+        if pin_len > 255:
+            raise ValueError(f"PIN length ({pin_len}) exceeds CDATA buffer capacity")
+        
+        self.cmd += lv_list(pin)

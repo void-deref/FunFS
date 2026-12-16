@@ -3,32 +3,6 @@ from iso7816 import *
 from base_client import BaseClass
 from utils import hex_pattern_generator
 
-def create_files(client:BaseClass, number_of_files:int, file_size:str):
-
-    client.apdu_plain(CMD_RESET_CARD(), 0x90, 0x00, "Reset memory")
-    
-    rdata = client.apdu_plain(CMD_GET_AVAILABLE_MEMORY(), 0x90, 0x00, "Get available memory")
-    print(f"available memory: {int.from_bytes(rdata, 'big')} bytes")
-
-    # Create MF
-    client.apdu_plain(
-        CMD_CREATE(desc=FileType.DF, fid="3F00",
-        lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF", sec_domain_fid="4003"),
-        0x90, 0x00, "Create MF"
-    )
-
-    number_of_files += 1
-    for file_id in range(1, number_of_files):
-        ef_name = f"3F{file_id:02x}"
-
-        client.apdu_plain(
-            CMD_CREATE(desc=FileType.EF, fid=ef_name,
-            size=file_size, lcs=LCS.INITIALIZED, sec_attr="7F 1F1F1F1F1F1F1F"),
-            0x90, 0x00, f"Create EF 3F00/{ef_name}"
-        )
-    rdata = client.apdu_plain(CMD_GET_AVAILABLE_MEMORY(), 0x90, 0x00, "Get available memory")
-    print(f"available memory: {int.from_bytes(rdata, 'big')}")
-
 
 def write_to(client:BaseClass, fid:str, offset:int, data:str|list, chunk_size:int, sw1:int=0x90, sw2:int=0x00):
     if isinstance(data, str):
@@ -71,24 +45,54 @@ def read_from(client:BaseClass, fid:str, offset:int, length:int, chunk_size:int 
 
 
 def main():
-    # payload = hex_pattern_generator(255, 0)
     with create_client() as client:
-        create_files(client, number_of_files=1, file_size="00FF")
-                
-        _3f01_in = hex_pattern_generator(255, 0)
+
+        client.apdu_plain(CMD_RESET_CARD(), 0x90, 0x00, "Reset memory")
+            
+        # Create MF
+        client.apdu_plain(CMD_CREATE(desc=FileType.DF, fid="3F00",
+            lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF", sec_domain_fid="4003"),
+            0x90, 0x00, "Create MF"
+        )
+
+        client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="3F01",
+            size="00FF", lcs=LCS.INITIALIZED, sec_attr="7F 1F1F1F1F1F1F1F"),
+            0x90, 0x00, f"Create EF 3F00/3F01"
+        )        
+
+        _3f01_in = hex_pattern_generator(255, 1)
 
         # read/write is always allowed at LCS INITIALIZED
         write_to(client, fid="3F01", offset=0x0000, data=_3f01_in, chunk_size=255)
-        _3f01_out = read_from(client, "3F01", offset=0x0000, length=255)
+        read_from(client, "3F01", offset=0x0000, length=255)
+
+        client.apdu_plain(CMD_ACTIVATE(), 0x90, 0x00, f"Activate 3F01")
 
         # read/write is forbiden at LCS ACTIVATED. PIN verification required
-        client.apdu_plain(CMD_ACTIVATE(), 0x90, 0x00, f"Activate 3F01")
-        write_to(client, fid="3F01", offset=0x0000, data=_3f01_in, chunk_size=255) #, sw1=0x69, sw2=0x82
-        _3f01_out = read_from(client, "3F01", offset=0x0000, length=255) #, sw1=0x69, sw2=0x82
+        write_to(client, fid="3F01", offset=0x0000, data=_3f01_in, chunk_size=255, sw1=0x69, sw2=0x82)
+        read_from(client, "3F01", offset=0x0000, length=255, sw1=0x69, sw2=0x82)
 
-        # read/write is alwasy forbiden at LCS DEACTIVATED.
+        # File Deactivation only after PIN Verification
+        client.apdu_plain(CMD_DEACTIVATE(), 0x69, 0x82, f"Deactivate 3F01")
+
+        client.apdu_plain(CMD_VERIFY(CMD_VERIFY.VERIFY_PIN, "12345678"), 0x90, 0x00, f"Verify PIN")
         client.apdu_plain(CMD_DEACTIVATE(), 0x90, 0x00, f"Deactivate 3F01")
+
+        # Reset PIN to check whether the rules of LCS DEACTIVATED are respected or not.
+        client.apdu_plain(CMD_VERIFY(CMD_VERIFY.RESET_VERIFICATION_STATUS), 0x90, 0x00, "Reset verification PIN")
+        
+        # read/write is always forbiden at LCS DEACTIVATED.
+        write_to(client, fid="3F01", offset=0x0000, data=_3f01_in, chunk_size=255, sw1=0x69, sw2=0x85)
+        read_from(client, "3F01", offset=0x0000, length=255, sw1=0x69, sw2=0x85)
+
+        # Activation is allowed only after PIN verification
+        client.apdu_plain(CMD_ACTIVATE(), 0x69, 0x82, f"Activate 3F01")
+
+        client.apdu_plain(CMD_VERIFY(CMD_VERIFY.VERIFY_PIN, "12345678"), 0x90, 0x00, f"Verify PIN")
+        client.apdu_plain(CMD_ACTIVATE(), 0x90, 0x00, f"Activate 3F01")
+
+        # After PIN verification and at LCS ACTIVATED reading/wrting is allowed
         write_to(client, fid="3F01", offset=0x0000, data=_3f01_in, chunk_size=255)
-        _3f01_out = read_from(client, "3F01", offset=0x0000, length=255)
+        read_from(client, "3F01", offset=0x0000, length=255)
 
 main()
