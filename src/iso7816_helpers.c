@@ -292,7 +292,8 @@ parse_security_attributes(INode* node, uint8_t* data, uint32_t data_len)
     return result;
 }
 
-ISO_SW hlp_parse_params(INode* inode, Apdu* apdu)
+ISO_SW
+hlp_parse_params(INode* inode, Apdu* apdu)
 {
     ISO_SW result = SW_OK;
     uint8_t* curr = &apdu->buffer[APDU_OFFSET_CDATA];;
@@ -397,7 +398,7 @@ data_block_for_df(ValidityArea* va, INode* new_df_node)
             break;
         }
 
-        result = hlp_write_data(df_children_count(new_df_node), (uint8_t*)&count,  sizeof(uint32_t));
+        result = hlp_write_data((uint32_t)&df_children_count(new_df_node), (uint8_t*)&count,  sizeof(uint32_t));
 
     } while (0);
 
@@ -432,9 +433,9 @@ add_record_to_parent(ValidityArea* va, INode* current)
     // If we're about to create an EF, then we should start updating the 'size' field from current folder.
     // Otherwise we need to proceed from parent folder.
     uint16_t idx        = (current->desc[0] == ft_DF) ? va->parent_dir.iNode : va->curr_DF.iNode;
-    INode* inode_array  = (INode*)va->sblk.inodes_start;
+    INode* inode_array  = (INode*)va->sblk.inodes_offset;
     INode* curr_df      = (INode*)&inode_array[idx];
-    FolderData* folder_data = PTR_FolderData(curr_df);
+    FolderData* folder_data = (FolderData*)curr_df->data;
     do {
         uint32_t count = 0;
         
@@ -466,7 +467,7 @@ static ISO_SW
 update_parent_size(ValidityArea* va, INode* current)
 {
     ISO_SW result = SW_OK;
-    INode* inode_array = (INode*)va->sblk.inodes_start;
+    INode* inode_array = (INode*)va->sblk.inodes_offset;
     uint16_t idx = va->parent_dir.iNode;
     uint16_t fid = va->parent_dir.fid;
 
@@ -531,7 +532,7 @@ hlp_store_inode(ValidityArea* va, INode* inode)
     ISO_SW result = SW_OK;
 
     do {
-        INode* inode_array = (INode*)va->sblk.inodes_start;
+        INode* inode_array = (INode*)va->sblk.inodes_offset;
         // store the newly created INode in INode table
         if ((result = hlp_write_data((uint32_t)&inode_array[va->sblk.inodes_count], (uint8_t*)inode, sizeof(INode))) != SW_OK) {
             break;

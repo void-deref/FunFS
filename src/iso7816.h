@@ -110,7 +110,7 @@ typedef struct {
 	uint32_t magic;
 	uint32_t inodes_count;
 	uint32_t inodes_capacity;
-	uint32_t inodes_start;
+	uint32_t inodes_offset;
 } SuperBlock;
 
 /** Used as entry in dedicated file's data block.

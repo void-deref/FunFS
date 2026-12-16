@@ -53,16 +53,14 @@ mm_set_nvm_boundaries(ValidityArea* va)
     va->sblk_offset  = nvm_begin + sizeof(block_t);
 
     DBG_PRINT_VARG(
-        "flash size:               %d bytes\n"
-        "page  size:               %d bytes\n"
-        "pages total:              %d bytes\n"
-        "transaction buffer size:  %d bytes\n"
+        "flash size:          %d bytes\n"
+        "page size:           %d bytes\n"
+        "pages total:         %d pages\n"
+        "RAM buffer size:     %d bytes\n"
 
-        "flash   start address:    0x%08x\n"
-        "program start address:    0x%08x\n"
-        "flash   upper bound:      0x%08x\n",
-        FLASH_SIZE_TOTAL, PAGE_SIZE, PAGES_TOTAL, sizeof(page_ram),
-        (uint32_t)_flash_start_address, nvm_begin, nvm_end
+        "flash lower bound:   0x%08x\n"
+        "flash upper bound:   0x%08x\n\n",
+        FLASH_SIZE_TOTAL, PAGE_SIZE, PAGES_TOTAL, sizeof(page_ram), nvm_begin, nvm_end
     )
 }
 

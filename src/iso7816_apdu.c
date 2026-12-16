@@ -21,8 +21,9 @@ apdu_process(Apdu *apdu)
                 case APDU_INS_SELECT: {
                     sw = iso_select(apdu);
                 } break;
+                case APDU_INS_ACTIVATE:
                 case APDU_INS_DEACTIVATE:
-                case APDU_INS_ACTIVATE: {
+                case APDU_INS_TERMINATE: {
                     sw = lcs_handing(apdu);
                 } break;
                 case APDU_INS_READ_BINARY: {

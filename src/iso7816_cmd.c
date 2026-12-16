@@ -36,35 +36,35 @@ iso_initialize(void)
         }
 
         uint32_t inode_table_size = INODE_TABLE_SIZE;	// allocate 10% of available memory for the Inodes table.
-        if ((va.sblk.inodes_start = mm_allocate(inode_table_size)) == 0) {
+        if ((va.sblk.inodes_offset = mm_allocate(inode_table_size)) == 0) {
             break;
         }
 
         va.sblk.magic           = 0xCAFEBABE;
         va.sblk.inodes_count    = 0x00;
-        va.sblk.inodes_capacity = inode_table_size / sizeof(INode);	// 1024 / 64 = 96
+        va.sblk.inodes_capacity = inode_table_size / sizeof(INode);
         result = hlp_write_data(va.sblk_offset, (uint8_t*)&va.sblk, sizeof(SuperBlock));
             
     } while (0);
 
     DBG_PRINT_VARG(
-        "VA           size:       %d bytes\n"
-        "Inode        size:       %d bytes\n"
-        "Max entries in DF:       %d 'FileID's\n",
+        "VA size:             %d bytes\n"
+        "Inode size:          %d bytes\n"
+        "Max entries in DF:   %d FileIDs\n\n",
         sizeof(ValidityArea),
         sizeof(INode),
         sizeof(FolderData) / sizeof(FileID) - 1
     )
     DBG_PRINT_VARG(
-        "\nSuperBlock size:         %d bytes\n"
-        "  super block start:     0x%04x\n"
-        "  inodes_start:          0x%04x\n"
-        "  inodes table capacity: %d 'INode's\n\n"
-        "available memory:        %d bytes\n\n",
+        "Super Block size:    %d bytes\n"
+        "Super Block offset:  0x%04x\n"
+        "Inodes total:        %d INodes\n"
+        "Inodes table offset: 0x%04x\n"
+        "available memory:    %d bytes\n\n",
         sizeof(SuperBlock),
         va.sblk_offset,
-        va.sblk.inodes_start,
         va.sblk.inodes_capacity,
+        va.sblk.inodes_offset,
         DBG_GET_AVAIL_MEMORY()
         
     )
@@ -78,9 +78,9 @@ iso_create_file(Apdu* apdu)
     ISO_SW result = SW_OK;
     INode inode;
 
-    INode* inode_array = (INode*)va.sblk.inodes_start;
+    INode* inode_array = (INode*)va.sblk.inodes_offset;
     INode* curr_df     = (INode*)&inode_array[va.curr_DF.iNode];
-    FolderData* curr_df_data = PTR_FolderData(curr_df);
+    FolderData* curr_df_data = (FolderData*)curr_df->data;
 
     do {
         if (apdu->header.p1 != 0x00 || apdu->header.p2 != 0x00) {
@@ -135,7 +135,7 @@ iso_select_by_name(const uint16_t fid)
 {
     ISO_SW result = SW_UNKNOWN;
 
-    INode* inode_array = (INode*)va.sblk.inodes_start;
+    INode* inode_array = (INode*)va.sblk.inodes_offset;
     INode* curr_df     = (INode*)&inode_array[va.curr_DF.iNode];
 
     do {
@@ -150,7 +150,7 @@ iso_select_by_name(const uint16_t fid)
 
         uint32_t count = 0;
         // get the 'count' of files in current folder.
-        if ((result = hlp_read_data(df_children_count(curr_df), (uint8_t*)&count,  sizeof(uint32_t))) != SW_OK) {
+        if ((result = hlp_read_data((uint32_t)&df_children_count(curr_df), (uint8_t*)&count,  sizeof(uint32_t))) != SW_OK) {
             break;
         }
 
@@ -166,7 +166,7 @@ iso_select_by_name(const uint16_t fid)
             if (fid == next.fid) {
                 curr_df = (INode*)&inode_array[next.iNode];
 
-                // If the file we have found isn't of type DF, then leave the current folder as current one,
+                // If the file we have found isn't of type DF, then leave the current folder as the current one,
                 // and update the 'current file' field of VA and then return.
                 if (curr_df->desc[0] != ft_DF) {
                     hlp_va_set_current_ef(&va, next.fid, next.iNode);
@@ -207,8 +207,9 @@ iso_select_by_path(uint8_t* cdata, uint16_t cdata_len)
 
     do {
         fid = hlp_get_short(cdata);
-        if ((result = iso_select_by_name(fid)) != SW_OK)
-            break; 
+        if ((result = iso_select_by_name(fid)) != SW_OK) {
+            break;
+        }
 
         cdata += 2;
     } while (cdata_len -= 2);
@@ -221,15 +222,19 @@ iso_select(Apdu* apdu)
 {
     uint8_t* cdata     = &apdu->buffer[APDU_OFFSET_CDATA];
     uint16_t cdata_len = apdu->header.len;
-    ISO_SW result      = SW_INCORRECT_P1P2;
+    ISO_SW result      = SW_OK;
 
     do {
+        if ((cdata_len % 2) != 0x00) {
+            result = SW_WRONG_LENGTH;
+            break;
+        }
         if (apdu->header.p1 == 0x00) {
             result = iso_select_by_name(hlp_get_short(cdata));
         } else if (apdu->header.p1 == 0x08) {
             result = iso_select_by_path(cdata, cdata_len);
         } else {
-            break;
+            result = SW_INCORRECT_P1P2;
         }
     } while (0);
 
@@ -251,11 +256,11 @@ lcs_handing(Apdu* apdu)
         }
 
         uint16_t idx = va.curr_EF.iNode;
-        if (idx == FID_RESERVED_1) {    // current EF isn't set. Thus we're about to
-            idx = va.curr_DF.iNode; // activate the current DF.
+        if (idx == FID_RESERVED_1) { // current EF isn't set. Thus we're about
+            idx = va.curr_DF.iNode;  // to activate the current DF.
         }
     
-        inode_array = (INode*)va.sblk.inodes_start;
+        inode_array = (INode*)va.sblk.inodes_offset;
         hlp_write_data((uint32_t)&inode_array[idx].lcs, &ins, 1);
         
     } while (0);
@@ -270,7 +275,7 @@ iso_read_binary(Apdu* apdu)
     ISO_SW   result = SW_OK;
     uint32_t offset   = (((uint16_t)apdu->header.p1 << 8) | ((uint16_t)apdu->header.p2 & 0x00FF));
     
-    INode* inode_array = (INode*)va.sblk.inodes_start;
+    INode* inode_array = (INode*)va.sblk.inodes_offset;
     INode* curr_ef     = (INode*)&inode_array[va.curr_EF.iNode];
 
     do {
@@ -303,7 +308,7 @@ iso_write_binary(Apdu* apdu)
     uint16_t data_len = apdu->header.len;
     uint32_t offset   = (((uint16_t)apdu->header.p1 << 8) | ((uint16_t)apdu->header.p2 & 0x00FF));
     
-    INode* inode_array = (INode*)va.sblk.inodes_start;
+    INode* inode_array = (INode*)va.sblk.inodes_offset;
     INode* curr_ef   = (INode*)&inode_array[va.curr_EF.iNode];
     
     ISO_SW result = SW_OK;
