@@ -30,7 +30,7 @@ def create_files(client:BaseClass, number_of_files:int, file_size:str):
     print(f"available memory: {int.from_bytes(rdata, 'big')}")
 
 
-def write_to(client:BaseClass, fid:str, offset:int, data:str|list, chunk_size:int):
+def write_to(client:BaseClass, fid:str, offset:int, data:str|list, chunk_size:int, sw1=0x90, sw2=0x00):
     if isinstance(data, str):
         data = hex_to_bytes(data)
     
@@ -42,11 +42,11 @@ def write_to(client:BaseClass, fid:str, offset:int, data:str|list, chunk_size:in
         lc    = len(chunk)
         off_h = (offset >> 8) & 0x7F
         off_l = offset & 0xFF
-        client.apdu_plain(CMD_WRITE(off_h, off_l, chunk), 0x90, 0x00, f"Write at offset {off_h:02x}{off_l:02x}")
+        client.apdu_plain(CMD_WRITE(off_h, off_l, chunk), sw1, sw2, f"Write at offset {off_h:02x}{off_l:02x}")
         offset += lc
 
 
-def read_from(client:BaseClass, fid:str, offset:int, length:int, chunk_size:int = 255) -> list[int]:
+def read_from(client:BaseClass, fid:str, offset:int, length:int, chunk_size:int = 255, sw1=0x90, sw2=0x00) -> list[int]:
     if chunk_size > 255 or chunk_size <= 0:
         raise ValueError("chunk_size must be between 1 and 255")
 
@@ -62,8 +62,8 @@ def read_from(client:BaseClass, fid:str, offset:int, length:int, chunk_size:int 
 
         resp = client.apdu_plain(
             CMD_READ(off_h, off_l, le),
-            0x90,
-            0x00,
+            sw1,
+            sw2,
             f"Read from offset {off_h:02x}{off_l:02x}"
         )
 
@@ -79,7 +79,8 @@ def main():
     # payload = hex_pattern_generator(255, 0)
     with create_client() as client:
         create_files(client, number_of_files=2, file_size="00FF")
-        _3f02_in = hex_pattern_generator(255, 0)
+        _3f02_in = hex_pattern_generator(255, 12)
+        _3f01_in = hex_pattern_generator(255, 0)
         
         # Fill in 3F02 with a random data which must stay consistent after
         # writing into 3F01
@@ -88,12 +89,13 @@ def main():
         if _3f02_in != bytes_to_hex(_3f02_out):
             raise ValueError(f"input/output mismatch. Data corurption detected")
 
-        # notice that random data exeeds file size by two.
-        _3f01_in = hex_pattern_generator(512, 0)
+        
         # now write into 3F01 which is located before 3F01 and in case of boundary violation
         # the values in 3F02 will be corrupted
         write_to(client, fid="3F01", offset=0x0000, data=_3f01_in, chunk_size=254)
-        _3f01_out = read_from(client, "3F01", offset=0x0000, length=512)
+        write_to(client, fid="3F01", offset=0x00FE, data=_3f01_in, chunk_size=254, sw1=0x65, sw2=0x82)
+
+        _3f01_out = read_from(client, "3F01", offset=0x0000, length=255)
         if _3f01_in != bytes_to_hex(_3f01_out):
             raise ValueError(f"input/output mismatch. Data corurption detected")
         

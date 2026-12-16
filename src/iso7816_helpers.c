@@ -391,10 +391,10 @@ data_block_for_df(ValidityArea* va, INode* new_df_node)
         uint32_t count = 0;
 
         
-        if ((result = hlp_write_data((uint32_t)&df_children_list(new_df_node)[count++], (uint8_t*)&va->curr_DF, sizeof(FileID))) != SW_OK) {
+        if ((result = hlp_write_data((uint32_t)&df_get_children_list(new_df_node)[count++], (uint8_t*)&va->curr_DF, sizeof(FileID))) != SW_OK) {
             break;
         }
-        if ((result = hlp_write_data((uint32_t)&df_children_list(new_df_node)[count++], (uint8_t*)&va->parent_dir,  sizeof(FileID))) != SW_OK) {
+        if ((result = hlp_write_data((uint32_t)&df_get_children_list(new_df_node)[count++], (uint8_t*)&va->parent_dir,  sizeof(FileID))) != SW_OK) {
             break;
         }
 
@@ -483,8 +483,8 @@ update_parent_size(ValidityArea* va, INode* current)
         }
 
         // get the inode index of subsequent parent.
-        idx = df_children_list(parent)[1].iNode;
-        fid = df_children_list(parent)[1].fid;
+        idx = df_get_children_list(parent)[1].iNode;
+        fid = df_get_children_list(parent)[1].fid;
 
     } while (fid != 0x00); // fid=FFFF means we've reached the end of file hierarchy
 

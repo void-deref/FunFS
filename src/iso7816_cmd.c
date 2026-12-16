@@ -140,7 +140,7 @@ iso_select_by_name(const uint16_t fid)
 
     do {
         hlp_va_set_current_ef(&va, FID_RESERVED_1, FID_RESERVED_1);
-        // special case: MF always present and is always accessible
+        // special case: MF always present and is always accessible from any folder
         if (fid == FID_MASTER_FILE) {
             result = SW_OK;
             hlp_va_set_current_df(&va, FID_MASTER_FILE, 0x00);
@@ -159,7 +159,7 @@ iso_select_by_name(const uint16_t fid)
 
         for (i = 0; i < count; ++i) {
             // read from current DF's payload region an info about subsequent child. 
-            if ((result = hlp_read_data((uint32_t)&df_children_list(curr_df)[i], (uint8_t*)&next, sizeof(FileID))) != SW_OK) {
+            if ((result = hlp_read_data((uint32_t)&df_get_children_list(curr_df)[i], (uint8_t*)&next, sizeof(FileID))) != SW_OK) {
                 break;
             }
 
@@ -167,15 +167,15 @@ iso_select_by_name(const uint16_t fid)
                 curr_df = (INode*)&inode_array[next.iNode];
 
                 // If the file we have found isn't of type DF, then leave the current folder as the current one,
-                // and update the 'current file' field of VA and then return.
+                // update the 'current file' field of VA and return.
                 if (curr_df->desc[0] != ft_DF) {
                     hlp_va_set_current_ef(&va, next.fid, next.iNode);
                     break;
                 }
 
                 // Otherwise, update the 'parent DF/child DF' values.
-                uint16_t parent_idx = df_children_list(curr_df)[1].iNode;
-                uint16_t parent_fid = df_children_list(curr_df)[1].fid;
+                uint16_t parent_idx = df_get_children_list(curr_df)[1].iNode;
+                uint16_t parent_fid = df_get_children_list(curr_df)[1].fid;
 
                 hlp_va_set_parent_df(&va, parent_fid, parent_idx); // Current dir becomes 'parent'
                 hlp_va_set_current_df(&va, next.fid, next.iNode);  // the one we're looking for becomes 'current'
@@ -318,12 +318,8 @@ iso_write_binary(Apdu* apdu)
             result = SW_CMD_INCOMPATIBLE_WITH_FILE_STRUCT;
             break;
         }
-        if (offset > curr_ef->size || (offset == curr_ef->size && data_len > 0)) {
-            result = SW_INCORRECT_P1P2;
-            break;
-        }
         if (offset + data_len > curr_ef->size) {
-            result = SW_WRONG_LENGTH; // или SW_END_OF_FILE (0x6282)
+            result = SW_MEMORY_FULL; // или SW_END_OF_FILE (0x6282)
             break;
         }
         result = hlp_write_data(curr_ef->data + offset, data, data_len);

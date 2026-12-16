@@ -9,7 +9,7 @@
 #define df_children_count(expr) ((FolderData*)expr->data)->children_count
 
 /** pointer to the FolderData::children_list array */
-#define df_children_list(expr) ((FolderData*)expr->data)->children_list
+#define df_get_children_list(expr) ((FolderData*)expr->data)->children_list
 
 void hlp_va_set_parent_df (ValidityArea* va, uint16_t fid, uint16_t node);
 void hlp_va_set_current_df(ValidityArea* va, uint16_t fid, uint16_t node);

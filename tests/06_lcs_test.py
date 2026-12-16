@@ -77,16 +77,16 @@ def main():
                 
         _3f01_in = hex_pattern_generator(255, 0)
 
-        # read/write is allowed at LCS INITIALIZED
+        # read/write is always allowed at LCS INITIALIZED
         write_to(client, fid="3F01", offset=0x0000, data=_3f01_in, chunk_size=255)
         _3f01_out = read_from(client, "3F01", offset=0x0000, length=255)
 
-        # read/write is forbiden at LCS ACTIVATED. PIN required
+        # read/write is forbiden at LCS ACTIVATED. PIN verification required
         client.apdu_plain(CMD_ACTIVATE(), 0x90, 0x00, f"Activate 3F01")
         write_to(client, fid="3F01", offset=0x0000, data=_3f01_in, chunk_size=255) #, sw1=0x69, sw2=0x82
         _3f01_out = read_from(client, "3F01", offset=0x0000, length=255) #, sw1=0x69, sw2=0x82
 
-        # read/write is forbiden at LCS DEACTIVATED.
+        # read/write is alwasy forbiden at LCS DEACTIVATED.
         client.apdu_plain(CMD_DEACTIVATE(), 0x90, 0x00, f"Deactivate 3F01")
         write_to(client, fid="3F01", offset=0x0000, data=_3f01_in, chunk_size=255)
         _3f01_out = read_from(client, "3F01", offset=0x0000, length=255)
