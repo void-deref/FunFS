@@ -245,9 +245,12 @@ iso_select(Apdu* apdu)
 ISO_SW
 lcs_handing(Apdu* apdu)
 {
-    ISO_SW result      = SW_OK;
+    ISO_SW result = SW_OK;
+    uint8_t ins   = apdu->header.ins;
+    LCS lcs       = lcs_initialized;
+    
     INode* inode_array = NULL;
-    uint8_t ins = apdu->header.ins;
+    INode* curr_file   = NULL;
 
     do {
         if (apdu->header.p1 != 0x00 || apdu->header.p2 != 0x00) {
@@ -255,13 +258,22 @@ lcs_handing(Apdu* apdu)
             break;
         }
 
-        uint16_t idx = va.curr_EF.iNode;
-        if (idx == FID_RESERVED_1) { // current EF isn't set. Thus we're about
-            idx = va.curr_DF.iNode;  // to activate the current DF.
+        // having 0xFFFF value for curr_EF.iNode means that currently selected file is of type DF 
+        uint16_t inode = (va.curr_EF.iNode == FID_RESERVED_1) ? va.curr_DF.iNode : va.curr_EF.iNode;
+
+        inode_array = (INode*)va.sblk.inodes_offset;         
+        curr_file   = (INode*)&inode_array[inode];
+
+        if ((result = hlp_security_check(curr_file, ins)) != SW_OK) {
+            break;
         }
-    
-        inode_array = (INode*)va.sblk.inodes_offset;
-        hlp_write_data((uint32_t)&inode_array[idx].lcs, &ins, 1);
+        switch (ins) {
+            case APDU_INS_ACTIVATE:   lcs = lcs_activated;   break;
+            case APDU_INS_DEACTIVATE: lcs = lcs_deactivated; break;
+            case APDU_INS_TERMINATE:  lcs = lcs_terminated;  break;
+        }
+        
+        hlp_write_data((uint32_t)&inode_array[inode].lcs, (uint8_t*)&lcs, 1);
         
     } while (0);
 
@@ -293,7 +305,9 @@ iso_read_binary(Apdu* apdu)
             result = SW_WRONG_LENGTH;
             break;
         }
-
+        if ((result = hlp_security_check(curr_ef, APDU_INS_READ_BINARY)) != SW_OK) {
+            break;
+        }
         result = hlp_read_data(curr_ef->data + offset, apdu->buffer, data_len);
         apdu->resp_len = data_len;
     } while (0);
@@ -322,6 +336,10 @@ iso_write_binary(Apdu* apdu)
             result = SW_MEMORY_FULL; // или SW_END_OF_FILE (0x6282)
             break;
         }
+        if ((result = hlp_security_check(curr_ef, APDU_INS_WRITE_BINARY)) != SW_OK) {
+            break;
+        }
+
         result = hlp_write_data(curr_ef->data + offset, data, data_len);
     } while (0);
 

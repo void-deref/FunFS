@@ -12,6 +12,7 @@ typedef enum {
 	SW_CMD_INCOMPATIBLE_WITH_FILE_STRUCT = 0x6981,
 	SW_SECURITY_STATUS_NOT_SATISFIED     = 0x6982,
 	SW_DATA_NOT_USABLE                   = 0x6984,
+    SW_CONDITION_OF_USE_NOT_SATISFIED    = 0x6985,
 	SW_INCORRECT_PARAMS_IN_CDATA         = 0x6A80,
 	SW_FUNCTION_NOT_SUPPORTED            = 0x6A81,
 	SW_FILE_NOT_FOUND                    = 0x6A82,
@@ -21,7 +22,8 @@ typedef enum {
 	SW_INCORRECT_P1P2                    = 0x6A86,
 	SW_NC_INCONSISTENT_WITH_P1P2         = 0x6A87, // Nc - number of bytes
 	SW_DATA_NOT_FOUND                    = 0x6A88,
-	SW_FILE_ALREADY_EXISTS               = 0x6A8A,
+    SW_EF_ALREADY_EXISTS                 = 0x6A89,
+	SW_DF_ALREADY_EXISTS                 = 0x6A8A,
 	SW_PROPRIETARY_FORMAT_NOT_SUPPORTED  = 0x6A8B,
 	SW_INS_NOT_SUPPORTED                 = 0x6D00,
 	SW_CLA_NOT_SUPPORTED                 = 0x6E00,
@@ -81,7 +83,7 @@ typedef struct {
 	uint8_t ext_auth: 1; // external authentication must be performed
 	uint8_t sm_mode:  1; // secure messaging must be established
 	uint8_t and_mode: 1; // all conditions shall be satisfied
-} scb;
+} security_condition_byte;
 
 typedef struct
 {
@@ -90,7 +92,7 @@ typedef struct
 		amb_df df;
 		amb_ef ef;
 	} amb;
-	scb scb_list[7];
+	security_condition_byte scb_list[7];
 } SACompact;
 
 /** Keeps information about each file on the file system */

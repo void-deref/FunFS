@@ -8,12 +8,7 @@ from iso7816 import *
 
 def success_select_fs_XXL(client:BaseClass):
     """ see tests/simulator/01_create_fs.png for details of file hierarchy """
-    _10_bytes  = "0020"
-    _640_bytes = "0280"
-    # size_256B = "0100"
-    # size_127B = "007F"
-    # size_32KB = "7FFF"
-
+    
     # level 0
     client.apdu_plain(CMD_SELECT(CMD_SELECT.P1_BY_FID, "3F00"), 0x90, 0x00, "Select MF")
     client.apdu_plain(CMD_SELECT(CMD_SELECT.P1_BY_FID, "3F01"), 0x90, 0x00, "Select 3F01")
@@ -174,7 +169,7 @@ def fail_select_fs_XXL(client:BaseClass):
 
 def main():
     with create_client() as client:
-        # success_select_fs_XXL(client)
+        success_select_fs_XXL(client)
         fail_select_fs_XXL(client)
 
 

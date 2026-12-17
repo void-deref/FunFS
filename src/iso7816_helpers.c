@@ -2,15 +2,15 @@
 #include "flash_mngr.h"
 #include <string.h>
 
-#define assert_eq(curr, expt, sw) \
+#define assert_eq(curr, expt, status_word) \
     if (curr != expt) {           \
-        result = sw;              \
+        sw = sw;              \
         break;                    \
     } 
 
-#define assert_leq(curr, expt, sw) \
+#define assert_leq(curr, expt, status_word) \
     if (curr > expt) {             \
-        result = sw;               \
+        sw = sw;               \
         break;                     \
     }
 
@@ -50,13 +50,13 @@ hlp_read_data(uint32_t offset, uint8_t* data, uint32_t len)
 {
     // DBG_PRINT_VARG("hlp_read_data(offset: %04X)\n", offset)
 
-    ISO_SW result = SW_OK;
+    ISO_SW sw = SW_OK;
     uint8_t byte  = 0;
 
     for (uint32_t i = 0; i < len; ++i) {
 
         if (mm_read(offset + i, &byte) != okay) {
-            result = SW_MEMORY_FAILURE;
+            sw = SW_MEMORY_FAILURE;
             break;
         }
 
@@ -64,14 +64,14 @@ hlp_read_data(uint32_t offset, uint8_t* data, uint32_t len)
 
     }
 
-    return result;
+    return sw;
 }
 
 ISO_SW
 hlp_write_data(uint32_t offset, uint8_t* data, uint32_t len)
 {
     // DBG_PRINT_VARG("hlp_write_data(offset: %04X)\n", offset)
-    ISO_SW result     = SW_OK;
+    ISO_SW sw     = SW_OK;
 
     do {
         uint8_t byte = 0;
@@ -79,7 +79,7 @@ hlp_write_data(uint32_t offset, uint8_t* data, uint32_t len)
         // 1. check if an area we're about to write into is clear or not
         for (uint32_t i = 0; i < len; ++i) {
             if (mm_read(offset + i, &byte) != okay) {
-                result = SW_MEMORY_FAILURE;
+                sw = SW_MEMORY_FAILURE;
                 break;
             }
 
@@ -88,7 +88,7 @@ hlp_write_data(uint32_t offset, uint8_t* data, uint32_t len)
             }
         }
 
-        if (result != SW_OK) {
+        if (sw != SW_OK) {
             break;
         }
 
@@ -96,7 +96,7 @@ hlp_write_data(uint32_t offset, uint8_t* data, uint32_t len)
         if (byte != 0xFF) {
             uint32_t page_begin = PAGE_ALIGN(offset);
             if (mm_rewrite_page(page_begin, offset, data, len) != okay) {
-                result = SW_MEMORY_FAILURE;
+                sw = SW_MEMORY_FAILURE;
                 break;
             }
 
@@ -112,7 +112,7 @@ hlp_write_data(uint32_t offset, uint8_t* data, uint32_t len)
                 half_word |= (uint16_t)data[i + 1] << 8;
 
                 if (mm_write(offset + i, half_word) != okay) {
-                    result = SW_MEMORY_FAILURE;
+                    sw = SW_MEMORY_FAILURE;
                     break;
                 }
 
@@ -124,19 +124,19 @@ hlp_write_data(uint32_t offset, uint8_t* data, uint32_t len)
                 half_word = (0xFF00 | ((uint16_t)data[len] & 0x00FF));
 
                 if (mm_write(offset + len, half_word) != okay) {
-                    result = SW_MEMORY_FAILURE;
+                    sw = SW_MEMORY_FAILURE;
                 }
             }
         }
     } while (0);
 
-    return result;
+    return sw;
 }
 
 static ISO_SW
 check_df(INode* inode)
 {
-    ISO_SW result = SW_INCORRECT_PARAMS_IN_CDATA;
+    ISO_SW sw = SW_INCORRECT_PARAMS_IN_CDATA;
 
     do {
         if (inode->size != 0x00) {
@@ -152,16 +152,16 @@ check_df(INode* inode)
             break;
         }
 
-        result = SW_OK;
+        sw = SW_OK;
     } while (0);
 
-    return result;
+    return sw;
 }
 
 static ISO_SW
 check_ef(INode* inode)
 {
-    ISO_SW result = SW_INCORRECT_PARAMS_IN_CDATA;
+    ISO_SW sw = SW_INCORRECT_PARAMS_IN_CDATA;
 
     do {
         if (inode->size == 0x00) {
@@ -178,16 +178,16 @@ check_ef(INode* inode)
             inode->sfi = inode->fid & 0x01F;
         }
 
-        result = SW_OK;
+        sw = SW_OK;
     } while (0);
 
-    return result;
+    return sw;
 }
 
 static ISO_SW
 check_lf(INode* inode)
 {
-    ISO_SW result = SW_INCORRECT_PARAMS_IN_CDATA;
+    ISO_SW sw = SW_INCORRECT_PARAMS_IN_CDATA;
     
     do {
         if (inode->size != 0x00) {
@@ -206,42 +206,42 @@ check_lf(INode* inode)
             inode->sfi = inode->fid & 0x01F;
         }
 
-        result = SW_OK;
+        sw = SW_OK;
     } while (0);
 
-    return result;
+    return sw;
 }
 
 ISO_SW
 hlp_check_params(INode* inode)
 {
-    ISO_SW result = SW_INCORRECT_PARAMS_IN_CDATA;
+    ISO_SW sw = SW_INCORRECT_PARAMS_IN_CDATA;
 
     do {
         switch (inode->desc[0]) {
-            case ft_EF: result = check_ef(inode); break;
-            case ft_LF: result = check_lf(inode); break;
-            case ft_DF: result = check_df(inode); break;
+            case ft_EF: sw = check_ef(inode); break;
+            case ft_LF: sw = check_lf(inode); break;
+            case ft_DF: sw = check_df(inode); break;
         }
     } while (0);
 
-    return result;
+    return sw;
 }
 
 ISO_SW
 hlp_check_fid(INode* inode, FolderData* folder_data, ValidityArea* va)
 {
-    ISO_SW result = SW_OK;
+    ISO_SW sw = SW_OK;
 
     do {
         if (inode->fid == FID_RESERVED_1 || inode->fid == FID_RESERVED_2 || inode->fid == FID_RESERVED_3) {
-            result = SW_WRONG_FID;
+            sw = SW_WRONG_FID;
             break;
         }
 
         // the first file must be of type MF.
         if ((va->sblk.inodes_count != 0x00) && (inode->fid == FID_MASTER_FILE)) {
-            result = SW_WRONG_FID;
+            sw = SW_WRONG_FID;
             break;
         }
 
@@ -257,18 +257,18 @@ hlp_check_fid(INode* inode, FolderData* folder_data, ValidityArea* va)
         FileID* children_list = folder_data->children_list;
         for (curr = 1; curr < total; ++curr) {
             if (inode->fid == children_list[curr].fid) {
-                result = SW_FILE_ALREADY_EXISTS;
+                sw = (inode->desc[0] == ft_DF) ? SW_DF_ALREADY_EXISTS : SW_EF_ALREADY_EXISTS;
                 break;
             }
         }
     } while (0);
-    return result;
+    return sw;
 }
 
 static ISO_SW
 parse_security_attributes(INode* node, uint8_t* data, uint32_t data_len)
 {
-    ISO_SW result = SW_PROPRIETARY_FORMAT_NOT_SUPPORTED;
+    ISO_SW sw = SW_PROPRIETARY_FORMAT_NOT_SUPPORTED;
     SACompact* input = (SACompact*)data;
 
     do {
@@ -286,16 +286,16 @@ parse_security_attributes(INode* node, uint8_t* data, uint32_t data_len)
             }
         }
 
-        result = SW_OK;
+        sw = SW_OK;
     } while (0);
 
-    return result;
+    return sw;
 }
 
 ISO_SW
 hlp_parse_params(INode* inode, Apdu* apdu)
 {
-    ISO_SW result = SW_OK;
+    ISO_SW sw = SW_OK;
     uint8_t* curr = &apdu->buffer[APDU_OFFSET_CDATA];;
     uint8_t* end  = curr + apdu->header.len;
 
@@ -305,7 +305,7 @@ hlp_parse_params(INode* inode, Apdu* apdu)
         uint8_t len = *curr++;
 
         if (tag != 0x62 || (len + 2 != apdu->header.len)) {
-            result = SW_INCORRECT_PARAMS_IN_CDATA;
+            sw = SW_INCORRECT_PARAMS_IN_CDATA;
             break;
         }
         
@@ -346,7 +346,7 @@ hlp_parse_params(INode* inode, Apdu* apdu)
                 } break;
                 case 0x8C: {  // security attributes in compact format
                     assert_leq(len, 8, SW_INCORRECT_PARAMS_IN_CDATA);
-                    result = parse_security_attributes(inode, curr, len);
+                    sw = parse_security_attributes(inode, curr, len);
                     advance(curr);
                 } break;
                 case 0x8D: { // the FID of associated securiy environment (for DFs only)
@@ -355,31 +355,31 @@ hlp_parse_params(INode* inode, Apdu* apdu)
                     advance(curr);
                 } break;
                 default: {
-                    result = SW_INCORRECT_PARAMS_IN_CDATA;
+                    sw = SW_INCORRECT_PARAMS_IN_CDATA;
                 } break;
             }
 
-            if (result != SW_OK)
+            if (sw != SW_OK)
                 break;
         }
 
     } while (0);
 
-    return result;
+    return sw;
 }
 
 
 static ISO_SW
 data_block_for_df(ValidityArea* va, INode* new_df_node)
 {
-    ISO_SW result = SW_OK;
+    ISO_SW sw = SW_OK;
 
     do {
         // The size of DF is defined at compilation stage
         new_df_node->size = sizeof(FolderData);
         // allocate a data block for the newly created DF
         if ((new_df_node->data = mm_allocate(new_df_node->size)) == 0x00) {
-            result = SW_MEMORY_FULL;
+            sw = SW_MEMORY_FULL;
             break;
         }
 
@@ -391,35 +391,35 @@ data_block_for_df(ValidityArea* va, INode* new_df_node)
         uint32_t count = 0;
 
         
-        if ((result = hlp_write_data((uint32_t)&df_get_children_list(new_df_node)[count++], (uint8_t*)&va->curr_DF, sizeof(FileID))) != SW_OK) {
+        if ((sw = hlp_write_data((uint32_t)&df_get_children_list(new_df_node)[count++], (uint8_t*)&va->curr_DF, sizeof(FileID))) != SW_OK) {
             break;
         }
-        if ((result = hlp_write_data((uint32_t)&df_get_children_list(new_df_node)[count++], (uint8_t*)&va->parent_dir,  sizeof(FileID))) != SW_OK) {
+        if ((sw = hlp_write_data((uint32_t)&df_get_children_list(new_df_node)[count++], (uint8_t*)&va->parent_dir,  sizeof(FileID))) != SW_OK) {
             break;
         }
 
-        result = hlp_write_data((uint32_t)&df_children_count(new_df_node), (uint8_t*)&count,  sizeof(uint32_t));
+        sw = hlp_write_data((uint32_t)&df_children_count(new_df_node), (uint8_t*)&count,  sizeof(uint32_t));
 
     } while (0);
 
-    return result;
+    return sw;
 }
 
 static ISO_SW
 data_block_for_ef(ValidityArea* va, INode* new_ef_node)
 {
-    ISO_SW result = SW_OK;
+    ISO_SW sw = SW_OK;
     do {
         // allocate a data block for the newly created DF
         if ((new_ef_node->data = mm_allocate(new_ef_node->size)) == 0x00) {
-            result = SW_MEMORY_FULL;
+            sw = SW_MEMORY_FULL;
             break;
         }
 
         hlp_va_set_current_ef(va, new_ef_node->fid, va->sblk.inodes_count);
     } while (0);
 
-    return result;
+    return sw;
 }
 
 
@@ -427,7 +427,7 @@ data_block_for_ef(ValidityArea* va, INode* new_ef_node)
 static ISO_SW
 add_record_to_parent(ValidityArea* va, INode* current)
 {
-    ISO_SW result = SW_OK;
+    ISO_SW sw = SW_OK;
 
     // choose the parent depending on file type to be created:
     // If we're about to create an EF, then we should start updating the 'size' field from current folder.
@@ -443,14 +443,14 @@ add_record_to_parent(ValidityArea* va, INode* current)
         count = folder_data->children_count;
         FileID new_record = {.iNode = va->sblk.inodes_count, .fid = current->fid};
         // In the current DF's metadata block we need to write a record about a newly created file.
-        if ((result = hlp_write_data(
+        if ((sw = hlp_write_data(
                 (uint32_t)&folder_data->children_list[count++],
                 (uint8_t*)&new_record, sizeof(FileID))) != SW_OK) {
             break;
         }
         
         // update the 'count' of parent folder.
-        if ((result = hlp_write_data(
+        if ((sw = hlp_write_data(
                 (uint32_t)&folder_data->children_count,
                 (uint8_t*)&count, sizeof(uint32_t))) != SW_OK) {
             break;
@@ -458,7 +458,7 @@ add_record_to_parent(ValidityArea* va, INode* current)
 
     } while (0);
 
-    return result;
+    return sw;
 }
 
 /** traverse the path from this DF right to the MF,
@@ -466,7 +466,7 @@ add_record_to_parent(ValidityArea* va, INode* current)
 static ISO_SW
 update_parent_size(ValidityArea* va, INode* current)
 {
-    ISO_SW result = SW_OK;
+    ISO_SW sw = SW_OK;
     INode* inode_array = (INode*)va->sblk.inodes_offset;
     uint16_t idx = va->parent_dir.iNode;
     uint16_t fid = va->parent_dir.fid;
@@ -478,7 +478,7 @@ update_parent_size(ValidityArea* va, INode* current)
         }
         // add the size of newly create folder to the size of subsequent parent folder.
         uint16_t updated_size = parent->size + current->size;
-        if ((result = hlp_write_data((uint32_t)&inode_array[idx].size, (uint8_t*)&updated_size, sizeof(uint16_t))) != SW_OK) {
+        if ((sw = hlp_write_data((uint32_t)&inode_array[idx].size, (uint8_t*)&updated_size, sizeof(uint16_t))) != SW_OK) {
             break;
         }
 
@@ -488,24 +488,24 @@ update_parent_size(ValidityArea* va, INode* current)
 
     } while (fid != 0x00); // fid=FFFF means we've reached the end of file hierarchy
 
-    return result;
+    return sw;
 }
 
 
 ISO_SW
 hlp_allocate_data_block(ValidityArea* va, INode* inode)
 {
-    ISO_SW result = SW_MEMORY_FAILURE;
+    ISO_SW sw = SW_MEMORY_FAILURE;
     FileType type = inode->desc[0];
     
     do {
         if (type == ft_DF) {
-            result = data_block_for_df(va, inode);
+            sw = data_block_for_df(va, inode);
         } else if (type == ft_EF) {
-            result = data_block_for_ef(va, inode);
+            sw = data_block_for_ef(va, inode);
         }
 
-        if (result != SW_OK)
+        if (sw != SW_OK)
             break;
         
         // If this is the MF, then there is no parent dir at all. Bail out.
@@ -513,28 +513,28 @@ hlp_allocate_data_block(ValidityArea* va, INode* inode)
             break;
         }
         // update FileID array of its parent
-        if ((result = add_record_to_parent(va, inode)) != SW_OK) {
+        if ((sw = add_record_to_parent(va, inode)) != SW_OK) {
             break;
         }
         // and update the 'size' field of its parent dirs.
-        if ((result = update_parent_size(va, inode)) != SW_OK) {
+        if ((sw = update_parent_size(va, inode)) != SW_OK) {
             break;
         }
-        result = SW_OK;
+        sw = SW_OK;
     } while (0);
 
-    return result;
+    return sw;
 }
 
 ISO_SW
 hlp_store_inode(ValidityArea* va, INode* inode)
 {
-    ISO_SW result = SW_OK;
+    ISO_SW sw = SW_OK;
 
     do {
         INode* inode_array = (INode*)va->sblk.inodes_offset;
         // store the newly created INode in INode table
-        if ((result = hlp_write_data((uint32_t)&inode_array[va->sblk.inodes_count], (uint8_t*)inode, sizeof(INode))) != SW_OK) {
+        if ((sw = hlp_write_data((uint32_t)&inode_array[va->sblk.inodes_count], (uint8_t*)inode, sizeof(INode))) != SW_OK) {
             break;
         }
 
@@ -542,11 +542,85 @@ hlp_store_inode(ValidityArea* va, INode* inode)
         va->sblk.inodes_count++;
 
         // store the updated state of SuperBlock
-        if ((result = hlp_write_data(va->sblk_offset, (uint8_t*)&va->sblk, sizeof(SuperBlock))) != SW_OK) {
+        if ((sw = hlp_write_data(va->sblk_offset, (uint8_t*)&va->sblk, sizeof(SuperBlock))) != SW_OK) {
             break;
         }
 
     } while (0);
 
-    return result;
+    return sw;
+}
+
+ISO_SW
+hlp_security_check(INode* curr_file, uint8_t cmd_type)
+{
+    ISO_SW sw = SW_OK;
+    LCS lcs = curr_file->lcs;
+
+    switch(lcs) {
+        case lcs_initialized: {
+            sw = SW_OK;
+        } break;
+        case lcs_activated: {
+            switch (cmd_type) {
+                case APDU_INS_CREATE_FILE: {
+
+                } break;
+                case APDU_INS_SELECT: {
+
+                } break;
+                case APDU_INS_ACTIVATE: {
+                    // The 'ACTIVATE' bit isn't set, thus there is no restrictions on operation.
+                    if (curr_file->sacf.amb.ef.activate == 0x00) {
+                        break;
+                    }
+                    sw = SW_SECURITY_STATUS_NOT_SATISFIED;
+                } break;
+                case APDU_INS_DEACTIVATE: {
+                    // The 'DEACTIVATE' bit isn't set, thus there is no restrictions on operation.
+                    if (curr_file->sacf.amb.ef.deactivate == 0x00) {
+                        break;
+                    }
+                    sw = SW_SECURITY_STATUS_NOT_SATISFIED;
+                } break;
+                case APDU_INS_TERMINATE: {
+                    // The 'TERMINATE' bit isn't set, thus there is no restrictions on operation.
+                    if (curr_file->sacf.amb.ef.deactivate == 0x00) {
+                        break;
+                    }
+                    sw = SW_SECURITY_STATUS_NOT_SATISFIED;
+                } break;
+                case APDU_INS_READ_BINARY: {
+                    // The 'READ BINARY' bit isn't set, thus there is no restrictions on read access.
+                    if (curr_file->sacf.amb.ef.read == 0x00) {
+                        break;
+                    }
+                    sw = SW_SECURITY_STATUS_NOT_SATISFIED;
+                } break;
+                case APDU_INS_WRITE_BINARY: {
+                    // The 'READ BINARY' bit isn't set, thus there is no restrictions on write access.
+                    if (curr_file->sacf.amb.ef.write == 0x00) {
+                        break;
+                    }
+                    sw = SW_SECURITY_STATUS_NOT_SATISFIED;
+                } break;
+                case APDU_INS_PROP_RESET_CARD: {
+
+                } break;
+                case APDU_INS_PROP_AVAIABLE_MEMORY: {
+
+                } break;
+                default: sw = SW_DATA_NOT_USABLE;
+            }
+        } break;
+        case lcs_deactivated: {
+            sw = SW_CONDITION_OF_USE_NOT_SATISFIED;
+        } break;
+        case lcs_terminated: {
+            sw = SW_FUNCTION_NOT_SUPPORTED;
+        }
+        default: sw = SW_DATA_NOT_USABLE;
+    }
+
+    return sw;
 }

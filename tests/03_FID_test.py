@@ -6,20 +6,6 @@ from config import create_client
 from base_client import BaseClass
 from iso7816 import *
 
-def test_create_EFs(client:BaseClass, files_max:int, sw1:int, sw2:int):
-    """
-    Create 20 EFs under MF
-    """
-    for file_id in range(1, files_max):
-        ef_name = f"3F{file_id:02x}"
-
-        client.apdu_plain(
-            CMD_CREATE(desc=FileType.EF, fid=ef_name,
-            size="0004", lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
-            sw1, sw2, f"Create EF {ef_name}"
-        )
-
-
 def main():
     with create_client() as client:
 
@@ -31,7 +17,37 @@ def main():
             lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF", sec_domain_fid="4003"),
             0x90, 0x00, "Create MF"
         )
-        test_create_EFs(client, 20, 0x90, 0x00)
-        test_create_EFs(client, 20, 0x6A, 0x8A)
 
+        client.apdu_plain(CMD_CREATE(desc=FileType.DF, fid="1100",
+            lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF", sec_domain_fid="4003"),
+            0x90, 0x00, "SUCCESS: create 3F00/1100"
+        )
+
+        # get back to MF
+        client.apdu_plain(CMD_SELECT(CMD_SELECT.P1_BY_PATH, "3F00"), 0x90, 0x00, "Select MF")
+
+        client.apdu_plain(CMD_CREATE(desc=FileType.DF, fid="1100",
+            lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF", sec_domain_fid="4003"),
+            0x6A, 0x8A, "FAIL: can't create 3F00/1100"
+        )
+
+        # change to DF 1100
+        client.apdu_plain(CMD_SELECT(CMD_SELECT.P1_BY_PATH, "1100"), 0x90, 0x00, "Select DF 1100")
+
+        client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="1101",
+            size="0004", lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            0x90, 0x00, "SUCCESS: create EF 3F00/1100/1101"
+        )
+
+        client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="1101",
+            size="0004", lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            0x6A, 0x89, "FAIL: can't create EF 3F00/1100/1101"
+        )
+
+        # get back to MF
+        client.apdu_plain(CMD_SELECT(CMD_SELECT.P1_BY_PATH, "3F00"), 0x90, 0x00, "Select MF")
+        client.apdu_plain(CMD_CREATE(desc=FileType.EF, fid="1101",
+            size="0004", lcs=LCS.INITIALIZED, sec_attr="6FFFFFFFFFFFFF"),
+            0x90, 0x00, "SUCCESS: we can create EF 3F00/1101"
+        )
 main()
