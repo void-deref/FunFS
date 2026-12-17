@@ -5,6 +5,7 @@
 
 typedef enum {
 	SW_SELECTED_FILE_DEACTIVATED         = 0x6283,
+    SW_WRONG_PIN                         = 0x63C0,
 	SW_MEMORY_FAILURE                    = 0x6581,
 	SW_MEMORY_FULL                       = 0x6582,
     SW_WRONG_LENGTH                      = 0x6700,
@@ -28,6 +29,7 @@ typedef enum {
 	SW_INS_NOT_SUPPORTED                 = 0x6D00,
 	SW_CLA_NOT_SUPPORTED                 = 0x6E00,
 	SW_UNKNOWN                           = 0x6F00,
+    SW_PIN_BLOCKED                       = 0x6F01,
 	SW_OK                                = 0x9000,
 } ISO_SW;
 
@@ -113,6 +115,7 @@ typedef struct {
 	uint32_t inodes_count;
 	uint32_t inodes_capacity;
 	uint32_t inodes_offset;
+    uint32_t pin_offset;
 } SuperBlock;
 
 /** Used as entry in dedicated file's data block.

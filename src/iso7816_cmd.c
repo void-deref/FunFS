@@ -3,8 +3,10 @@
 #include "iso7816_apdu.h"
 #include "iso7816_helpers.h"
 #include "simulator/debug.h"
+#include "iso7816_se.h"
 
 static ValidityArea va;
+static PIN global_pin;
 
 ISO_SW
 iso_initialize(void)
@@ -29,20 +31,25 @@ iso_initialize(void)
             break;
         }
 
-        result = SW_MEMORY_FULL;
+        result = SW_MEMORY_FAILURE;
         // OTHERWISE: this is the very first run: no MF, no file system, no nothing.
         if ((va.sblk_offset = mm_allocate(sizeof(SuperBlock))) == 0) { // allocate space for the SuperBlock
             break;
         }
 
-        uint32_t inode_table_size = INODE_TABLE_SIZE;	// allocate 10% of available memory for the Inodes table.
-        if ((va.sblk.inodes_offset = mm_allocate(inode_table_size)) == 0) {
+        // allocate requested amount of flash memory for the Inodes table.
+        if ((va.sblk.inodes_offset = mm_allocate(INODE_TABLE_SIZE)) == 0) {
+            break;
+        }
+        
+        // allocate memory for the PIN entity
+        if ((va.sblk.pin_offset = mm_allocate(sizeof(PIN))) == 0) {
             break;
         }
 
         va.sblk.magic           = 0xCAFEBABE;
         va.sblk.inodes_count    = 0x00;
-        va.sblk.inodes_capacity = inode_table_size / sizeof(INode);
+        va.sblk.inodes_capacity = INODE_TABLE_SIZE / sizeof(INode);
         result = hlp_write_data(va.sblk_offset, (uint8_t*)&va.sblk, sizeof(SuperBlock));
             
     } while (0);
@@ -318,6 +325,7 @@ iso_read_binary(Apdu* apdu)
 ISO_SW
 iso_write_binary(Apdu* apdu)
 {
+    ISO_SW result     = SW_OK;
     uint8_t* data     = &apdu->buffer[APDU_OFFSET_CDATA];
     uint16_t data_len = apdu->header.len;
     uint32_t offset   = (((uint16_t)apdu->header.p1 << 8) | ((uint16_t)apdu->header.p2 & 0x00FF));
@@ -325,7 +333,6 @@ iso_write_binary(Apdu* apdu)
     INode* inode_array = (INode*)va.sblk.inodes_offset;
     INode* curr_ef   = (INode*)&inode_array[va.curr_EF.iNode];
     
-    ISO_SW result = SW_OK;
     
     do {
         if (curr_ef->desc[0] != ft_EF) {
@@ -344,6 +351,41 @@ iso_write_binary(Apdu* apdu)
     } while (0);
 
     return result;
+}
+
+ISO_SW
+change_reference_data(Apdu* apdu)
+{
+    ISO_SW sw = SW_OK;
+
+    do {
+        if ((apdu->header.p1 != 0x00) && (apdu->header.p1 != 0x01)) {
+            sw = SW_INCORRECT_P1P2;
+        }
+
+        if (apdu->header.p1 == 0x00) { // updating PIN
+            if ((sw = pin_verify(&global_pin, apdu)) == SW_OK) {
+                if ((sw = pin_set(&global_pin, apdu)) == SW_INCORRECT_PARAMS_IN_CDATA) {
+                    break;
+                }
+            }
+            if (hlp_write_data(va.sblk.pin_offset, &global_pin, sizeof(PIN)) != SW_OK) {
+                sw = SW_MEMORY_FAILURE;
+            }
+        } else { // PIN not set at all, setting it for the first time
+
+            if (global_pin.state != PIN_STATE_NOT_SET) {
+                sw = SW_CONDITION_OF_USE_NOT_SATISFIED;
+                break;
+            }
+            if ((sw = pin_set(&global_pin, apdu)) == SW_INCORRECT_PARAMS_IN_CDATA) {
+                break;
+            }
+            
+            sw = hlp_write_data(va.sblk.pin_offset, (uint8_t*)&global_pin, sizeof(PIN));
+        }
+    } while (0);
+    return sw;
 }
 
 ISO_SW

@@ -9,6 +9,7 @@
 #define APDU_OFFSET_CDATA 5
 #define APDU_BUFFER_LEN   5 + 255	// header + data
 
+#define APDU_INS_CHANGE_REFERENCE_DATA 0x24
 #define APDU_INS_CREATE_FILE  0xE0
 #define APDU_INS_SELECT       0xA4
 #define APDU_INS_ACTIVATE     0x44
