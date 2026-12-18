@@ -605,41 +605,30 @@ hlp_security_check(INode* curr_file, uint8_t cmd_type, SE* se)
     ISO_SW sw = SW_OK;
     LCS lcs   = curr_file->lcs;
     switch(lcs) {
+        case lcs_initialized: {
+            sw = SW_OK;
+        } break;
+        case lcs_deactivated:
         case lcs_activated: {
-
-            uint8_t offset = map_cmd_to_scb(cmd_type);
-
-            if ((curr_file->sacf.amb & (0x01 << offset)) == 0x00) {
-                // there is no security restrictions for the current command,
-                // bail out.
+            if (lcs == lcs_deactivated && cmd_type != APDU_INS_ACTIVATE) {
+                sw = SW_CONDITION_OF_USE_NOT_SATISFIED;
                 break;
             }
+            
+            uint8_t offset = map_cmd_to_scb(cmd_type);
+
+            // there is no security restrictions for the current command, bail out.
+            if ((curr_file->sacf.amb & (0x01 << offset)) == 0x00) {
+                break;
+            }
+
             SCB scb = curr_file->sacf.scb_list[offset];
 
             if (parse_scb(scb, se)) {
                 break;
+            } else {
+                sw = SW_SECURITY_STATUS_NOT_SATISFIED;
             }
-            sw = SW_SECURITY_STATUS_NOT_SATISFIED;
-        } break;
-        case lcs_initialized: {
-            sw = SW_OK;
-        } break;
-        case lcs_deactivated: {
-            if (cmd_type == APDU_INS_ACTIVATE) {
-                uint8_t offset = map_cmd_to_scb(cmd_type);
-
-                if ((curr_file->sacf.amb & (0x01 << offset)) == 0x00) {
-                    // there is no security restrictions for the current command,
-                    // bail out.
-                    break;
-                }
-                SCB scb = curr_file->sacf.scb_list[offset];
-
-                if (parse_scb(scb, se)) {
-                    break;
-                }
-            }
-            sw = SW_CONDITION_OF_USE_NOT_SATISFIED;
         } break;
         case lcs_terminated: {
             sw = SW_CONDITION_OF_USE_NOT_SATISFIED;
