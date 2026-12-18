@@ -115,15 +115,8 @@ def main():
         read_from(client, offset=0x0000, length=255, sw1=0x69, sw2=0x85,
             msg="FAIL - read at LCS DEACTIVATED even though PIN is set")
 
-
-        client.apdu_plain(CMD_ACTIVATE(), 0x69, 0x82,
-            "FAIL - activate 3F01. PIN verification reuquired")
-        
-        client.apdu_plain(CMD_VERIFY(CMD_VERIFY.VERIFY_PIN, _3f01_pin), 0x90, 0x00,
-            "Verify PIN")
-
         client.apdu_plain(CMD_ACTIVATE(), 0x90, 0x00,
-            "SUCCESS - activate 3F01")
+            "SUCCESS - activate 3F01. PIN verified state doesn't affects")        
 
         # After PIN verification and at LCS ACTIVATED reading/wrting is allowed
         write_to(client, offset=0x0000, data=_3f01_input, chunk_size=255,

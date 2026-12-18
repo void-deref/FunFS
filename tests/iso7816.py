@@ -136,9 +136,9 @@ class CMD_DEACTIVATE(Command):
 
 class CMD_VERIFY(Command):
     VERIFY_PIN = 0x00
-    RESET_VERIFICATION_STATUS = 0x80
+    RESET_VERIFICATION_STATUS = 0xFF
     def __init__(self, mode:int, pin:str|list=None):
-        super().__init__(0x00, InsType.VERIFY, 0x00, mode)
+        super().__init__(0x00, InsType.VERIFY, mode, 0x00)
         
         pin = pin or []
         if isinstance(pin, str):

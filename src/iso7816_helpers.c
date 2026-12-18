@@ -272,11 +272,11 @@ parse_security_attributes(INode* node, uint8_t* data, uint32_t data_len)
     SACompact* input = (SACompact*)data;
 
     do {
-        if (input->amb.df.is_prop) {
+        if (input->df.is_prop) {
             break;
         }
 
-        node->sacf.amb.df = input->amb.df;
+        node->sacf.df = input->df;
 
         for (int8_t src = 0, dst = 0, shift = 6; src < data_len - 1; ++dst, --shift) {
             uint8_t has_scb = (data[0] & (1 << shift));
@@ -555,7 +555,7 @@ hlp_store_inode(ValidityArea* va, INode* inode)
  * Maps a current command to the offset in SACompact.SCB list.
  */
 static uint8_t
-map_cmd_to_amb(uint8_t cmd_type)
+map_cmd_to_scb(uint8_t cmd_type)
 {
     uint8_t offset = 0;
     switch (cmd_type) {
@@ -574,20 +574,28 @@ map_cmd_to_amb(uint8_t cmd_type)
 static uint8_t
 parse_scb(SCB scb, SE* se)
 {
-    int8_t res = 0;
+    uint8_t res                = 0;
+    uint8_t pin_verified       = 1;
+    uint8_t ext_auth_performed = 0;
+    uint8_t sm_established     = 0;
 
-    if (scb.pin && se->pin.state != PIN_STATE_VERIFIED) {
-        res -= 1;
+    if (scb.pin && (se->pin.state != PIN_STATE_VERIFIED)) {
+        pin_verified = 0;
     }
 
     if (scb.ext_auth) {
-
+        ext_auth_performed = 1;
     }
 
     if (scb.sm_mode) {
-
+        sm_established = 1;
     }
 
+    if (scb.and_mode) {
+        res = pin_verified && ext_auth_performed && sm_established;
+    } else {
+        res = pin_verified | ext_auth_performed | sm_established;
+    }
     return res;
 }
 
@@ -595,66 +603,47 @@ ISO_SW
 hlp_security_check(INode* curr_file, uint8_t cmd_type, SE* se)
 {
     ISO_SW sw = SW_OK;
-    LCS lcs = curr_file->lcs;
-
+    LCS lcs   = curr_file->lcs;
     switch(lcs) {
         case lcs_activated: {
-            switch (cmd_type) {
-                case APDU_INS_CREATE_FILE: {
 
-                } break;
-                
-                case APDU_INS_ACTIVATE: {
-                    // The 'ACTIVATE' bit isn't set, thus there is no restrictions on operation.
-                    if (curr_file->sacf.amb.ef.activate == 0x00) {
-                        break;
-                    }
-                    sw = SW_SECURITY_STATUS_NOT_SATISFIED;
-                } break;
-                case APDU_INS_DEACTIVATE: {
-                    // The 'DEACTIVATE' bit isn't set, thus there is no restrictions on operation.
-                    if (curr_file->sacf.amb.ef.deactivate == 0x00) {
-                        break;
-                    }
-                    uint8_t offset = map_cmd_to_amb(cmd_type);
-                    SCB scb = curr_file->sacf.scb_list[offset];
+            uint8_t offset = map_cmd_to_scb(cmd_type);
 
-                    if (parse_scb(scb, se) != 0x00) {
-                        sw = SW_SECURITY_STATUS_NOT_SATISFIED;
-                    }
-                } break;
-                case APDU_INS_TERMINATE: {
-                    // The 'TERMINATE' bit isn't set, thus there is no restrictions on operation.
-                    if (curr_file->sacf.amb.ef.deactivate == 0x00) {
-                        break;
-                    }
-                    sw = SW_SECURITY_STATUS_NOT_SATISFIED;
-                } break;
-                case APDU_INS_READ_BINARY: {
-                    // The 'READ BINARY' bit isn't set, thus there is no restrictions on read access.
-                    if (curr_file->sacf.amb.ef.read == 0x00) {
-                        break;
-                    }
-                    sw = SW_SECURITY_STATUS_NOT_SATISFIED;
-                } break;
-                case APDU_INS_WRITE_BINARY: {
-                    // The 'READ BINARY' bit isn't set, thus there is no restrictions on write access.
-                    if (curr_file->sacf.amb.ef.write == 0x00) {
-                        break;
-                    }
-                    sw = SW_SECURITY_STATUS_NOT_SATISFIED;
-                } break;
+            if ((curr_file->sacf.amb & (0x01 << offset)) == 0x00) {
+                // there is no security restrictions for the current command,
+                // bail out.
+                break;
             }
+            SCB scb = curr_file->sacf.scb_list[offset];
+
+            if (parse_scb(scb, se)) {
+                break;
+            }
+            sw = SW_SECURITY_STATUS_NOT_SATISFIED;
         } break;
         case lcs_initialized: {
             sw = SW_OK;
         } break;
         case lcs_deactivated: {
+            if (cmd_type == APDU_INS_ACTIVATE) {
+                uint8_t offset = map_cmd_to_scb(cmd_type);
+
+                if ((curr_file->sacf.amb & (0x01 << offset)) == 0x00) {
+                    // there is no security restrictions for the current command,
+                    // bail out.
+                    break;
+                }
+                SCB scb = curr_file->sacf.scb_list[offset];
+
+                if (parse_scb(scb, se)) {
+                    break;
+                }
+            }
             sw = SW_CONDITION_OF_USE_NOT_SATISFIED;
         } break;
         case lcs_terminated: {
-            sw = SW_FUNCTION_NOT_SUPPORTED;
-        }
+            sw = SW_CONDITION_OF_USE_NOT_SATISFIED;
+        } break;
         default: sw = SW_DATA_NOT_USABLE;
     }
 

@@ -68,14 +68,14 @@ print_sec_attr(SACompact *attr)
         "\tcreate_df/write  %d: %02x\n"
         "\tcreate_ef/update %d: %02x\n"
         "\tdel_child/read   %d: %02x\n",
-        attr->amb.df.is_prop,
-        attr->amb.df.removable, temp[0],
-        attr->amb.df.terminate, temp[1],
-        attr->amb.df.activate, temp[2],
-        attr->amb.df.deactivate, temp[3],
-        attr->amb.df.create_df, temp[4],
-        attr->amb.df.create_ef, temp[5],
-        attr->amb.df.del_child, temp[6]);
+        attr->df.is_prop,
+        attr->df.removable, temp[0],
+        attr->df.terminate, temp[1],
+        attr->df.activate, temp[2],
+        attr->df.deactivate, temp[3],
+        attr->df.create_df, temp[4],
+        attr->df.create_ef, temp[5],
+        attr->df.del_child, temp[6]);
 }
 
 void dbg_print_inode(INode *node)

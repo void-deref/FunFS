@@ -93,7 +93,8 @@ typedef struct
 	{
 		AMB_DF df;
 		AMB_EF ef;
-	} amb;
+        uint8_t amb;
+	};
 	SCB scb_list[7];
 } SACompact;
 
