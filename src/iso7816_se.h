@@ -18,6 +18,12 @@ typedef struct {
 
 ISO_SW pin_set(PIN* pin, Apdu* apdu);
 ISO_SW pin_verify(PIN* pin, Apdu* apdu);
+ISO_SW pin_reset(PIN* pin);
 ISO_SW pin_unblock(PIN* pin);
+
+/** Security Environment */
+typedef struct {
+    PIN pin;
+} SE;
 
 #endif /* FUNFS_ISO7816_SE_H */

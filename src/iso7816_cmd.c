@@ -6,7 +6,8 @@
 #include "iso7816_se.h"
 
 static ValidityArea va;
-static PIN global_pin;
+// static PIN global_pin;
+static SE se;
 
 ISO_SW
 iso_initialize(void)
@@ -27,13 +28,16 @@ iso_initialize(void)
             hlp_va_set_current_df(&va, FID_MASTER_FILE, 0x00); // Set the MF as the current dir
             hlp_va_set_parent_df( &va, 0x00,0x00); // The master file hasn't parent dir.
             hlp_va_set_current_ef(&va, FID_RESERVED_1, FID_RESERVED_1); // At startup there is no currently selected EF.
-            result = SW_OK;
+            
+            result = hlp_read_data(va.sblk.se_offset, (uint8_t*)&se, sizeof(SE));
             break;
         }
 
-        result = SW_MEMORY_FAILURE;
         // OTHERWISE: this is the very first run: no MF, no file system, no nothing.
-        if ((va.sblk_offset = mm_allocate(sizeof(SuperBlock))) == 0) { // allocate space for the SuperBlock
+
+        result = SW_MEMORY_FAILURE;
+        // allocate space for the SuperBlock
+        if ((va.sblk_offset = mm_allocate(sizeof(SuperBlock))) == 0) {
             break;
         }
 
@@ -42,11 +46,12 @@ iso_initialize(void)
             break;
         }
         
-        // allocate memory for the PIN entity
-        if ((va.sblk.pin_offset = mm_allocate(sizeof(PIN))) == 0) {
+        // allocate memory for the SE entity
+        if ((va.sblk.se_offset = mm_allocate(sizeof(SE))) == 0) {
             break;
         }
-
+        
+        memset((uint8_t*)&se, 0xFF, sizeof(SE));
         va.sblk.magic           = 0xCAFEBABE;
         va.sblk.inodes_count    = 0x00;
         va.sblk.inodes_capacity = INODE_TABLE_SIZE / sizeof(INode);
@@ -271,7 +276,7 @@ lcs_handing(Apdu* apdu)
         inode_array = (INode*)va.sblk.inodes_offset;         
         curr_file   = (INode*)&inode_array[inode];
 
-        if ((result = hlp_security_check(curr_file, ins)) != SW_OK) {
+        if ((result = hlp_security_check(curr_file, ins, &se)) != SW_OK) {
             break;
         }
         switch (ins) {
@@ -312,7 +317,7 @@ iso_read_binary(Apdu* apdu)
             result = SW_WRONG_LENGTH;
             break;
         }
-        if ((result = hlp_security_check(curr_ef, APDU_INS_READ_BINARY)) != SW_OK) {
+        if ((result = hlp_security_check(curr_ef, APDU_INS_READ_BINARY, &se)) != SW_OK) {
             break;
         }
         result = hlp_read_data(curr_ef->data + offset, apdu->buffer, data_len);
@@ -343,7 +348,7 @@ iso_write_binary(Apdu* apdu)
             result = SW_MEMORY_FULL; // или SW_END_OF_FILE (0x6282)
             break;
         }
-        if ((result = hlp_security_check(curr_ef, APDU_INS_WRITE_BINARY)) != SW_OK) {
+        if ((result = hlp_security_check(curr_ef, APDU_INS_WRITE_BINARY, &se)) != SW_OK) {
             break;
         }
 
@@ -354,35 +359,61 @@ iso_write_binary(Apdu* apdu)
 }
 
 ISO_SW
-change_reference_data(Apdu* apdu)
+iso_change_reference_data(Apdu* apdu)
 {
     ISO_SW sw = SW_OK;
 
     do {
         if ((apdu->header.p1 != 0x00) && (apdu->header.p1 != 0x01)) {
             sw = SW_INCORRECT_P1P2;
+            break;
         }
 
         if (apdu->header.p1 == 0x00) { // updating PIN
-            if ((sw = pin_verify(&global_pin, apdu)) == SW_OK) {
-                if ((sw = pin_set(&global_pin, apdu)) == SW_INCORRECT_PARAMS_IN_CDATA) {
+            if ((sw = pin_verify(&se.pin, apdu)) == SW_OK) {
+                if ((sw = pin_set(&se.pin, apdu)) == SW_INCORRECT_PARAMS_IN_CDATA) {
                     break;
                 }
             }
-            if (hlp_write_data(va.sblk.pin_offset, &global_pin, sizeof(PIN)) != SW_OK) {
+            if (hlp_write_data(va.sblk.se_offset, (uint8_t *)&se, sizeof(SE)) != SW_OK) {
                 sw = SW_MEMORY_FAILURE;
             }
         } else { // PIN not set at all, setting it for the first time
 
-            if (global_pin.state != PIN_STATE_NOT_SET) {
+            if (se.pin.state != PIN_STATE_NOT_SET) {
                 sw = SW_CONDITION_OF_USE_NOT_SATISFIED;
                 break;
             }
-            if ((sw = pin_set(&global_pin, apdu)) == SW_INCORRECT_PARAMS_IN_CDATA) {
+            if ((sw = pin_set(&se.pin, apdu)) == SW_INCORRECT_PARAMS_IN_CDATA) {
                 break;
             }
             
-            sw = hlp_write_data(va.sblk.pin_offset, (uint8_t*)&global_pin, sizeof(PIN));
+            sw = hlp_write_data(va.sblk.se_offset, (uint8_t*)&se.pin, sizeof(SE));
+        }
+    } while (0);
+    return sw;
+}
+
+ISO_SW
+iso_verify(Apdu* apdu)
+{
+    ISO_SW sw = SW_OK;
+
+    do {
+        if ((apdu->header.p1 != 0x00) && (apdu->header.p1 != 0xFF)) {
+            sw = SW_INCORRECT_P1P2;
+            break;
+        }
+
+        if (apdu->header.p1 == 0x00) {
+            if ((sw = pin_verify(&se.pin, apdu)) == SW_OK) {
+                break;
+            }
+            if (hlp_write_data(va.sblk.se_offset, (uint8_t *)&se, sizeof(SE)) != SW_OK) {
+                sw = SW_MEMORY_FAILURE;
+            }
+        } else {
+            sw = pin_reset(&se.pin);
         }
     } while (0);
     return sw;

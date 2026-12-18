@@ -4,6 +4,7 @@
 #include "iso7816_cmd.h"
 
 #include "simulator/flash_simu.h"
+#include "iso7816_se.h"
 
 /** pointer to the beginning of FolderData field. */
 #define df_children_count(expr) ((FolderData*)expr->data)->children_count
@@ -24,6 +25,6 @@ ISO_SW hlp_check_fid          (INode* inode, FolderData* folder_data, ValidityAr
 ISO_SW hlp_read_data  (uint32_t offset, uint8_t* data, uint32_t len);
 ISO_SW hlp_write_data (uint32_t offset, uint8_t* data, uint32_t len);
 uint16_t hlp_get_short(uint8_t* buff);
-ISO_SW hlp_security_check(INode* curr_file, uint8_t cmd_type);
+ISO_SW hlp_security_check(INode* curr_file, uint8_t cmd_type, SE* va);
 
 #endif /* FUNFS_ISO7816_HELPER_H */

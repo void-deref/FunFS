@@ -64,7 +64,7 @@ typedef struct {
 	uint8_t terminate: 1; // termination (not usable anymore)
 	uint8_t removable: 1; // this folder can be deleted
 	uint8_t is_prop:   1; // proprietary coding of bits 7-4
-} amb_df;
+} AMB_DF;
 
 /** Access Mode Byte for EF (see ISO 78116-4, clause 9.3.2, table 18) */
 typedef struct {
@@ -76,7 +76,7 @@ typedef struct {
 	uint8_t terminate: 1; // termination (not usable anymore)
 	uint8_t removable: 1; // this file can be deleted
 	uint8_t is_prop:   1; // proprietary coding of bits 7-4
-} amb_ef;
+} AMB_EF;
 
 /** Security Condition Byte (see ISO 78116-4, clause 9.3.2, table 30) */
 typedef struct {
@@ -85,16 +85,16 @@ typedef struct {
 	uint8_t ext_auth: 1; // external authentication must be performed
 	uint8_t sm_mode:  1; // secure messaging must be established
 	uint8_t and_mode: 1; // all conditions shall be satisfied
-} security_condition_byte;
+} SCB;
 
 typedef struct
 {
 	union
 	{
-		amb_df df;
-		amb_ef ef;
+		AMB_DF df;
+		AMB_EF ef;
 	} amb;
-	security_condition_byte scb_list[7];
+	SCB scb_list[7];
 } SACompact;
 
 /** Keeps information about each file on the file system */
@@ -115,7 +115,7 @@ typedef struct {
 	uint32_t inodes_count;
 	uint32_t inodes_capacity;
 	uint32_t inodes_offset;
-    uint32_t pin_offset;
+    uint32_t se_offset;
 } SuperBlock;
 
 /** Used as entry in dedicated file's data block.

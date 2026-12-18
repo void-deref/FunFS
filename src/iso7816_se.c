@@ -19,7 +19,7 @@ pin_set(PIN* pin, Apdu* apdu)
             break;
         }
 
-        memset(pin->buffer, &apdu->buffer[offset], pin->len);
+        memcpy(pin->buffer, &apdu->buffer[offset], pin->len);
         pin->state = PIN_STATE_NOT_VERIFIED;
         sw = SW_OK;
     } while (0);
@@ -31,7 +31,7 @@ ISO_SW
 pin_verify(PIN* pin, Apdu* apdu)
 {
     ISO_SW sw = SW_OK;
-    uint8_t pin_len = apdu->buffer[APDU_OFFSET_CDATA];
+    uint8_t pin_len = apdu->header.len;
     uint8_t flag = PIN_STATE_VERIFIED;
 
     do {
@@ -39,13 +39,14 @@ pin_verify(PIN* pin, Apdu* apdu)
             flag = PIN_STATE_NOT_VERIFIED;
             break;
         }
-        if (memcmp(pin->buffer, apdu->buffer, pin_len) != 0x00) {
+        if (memcmp(pin->buffer, &apdu->buffer[APDU_OFFSET_CDATA], pin_len) != 0x00) {
             flag = PIN_STATE_NOT_VERIFIED;
             break;
         }
     } while (0);
 
     if (flag == PIN_STATE_VERIFIED) {
+        pin->state = PIN_STATE_VERIFIED;
         return sw;
     }
     
@@ -53,6 +54,13 @@ pin_verify(PIN* pin, Apdu* apdu)
     sw = (pin->attempts <= 0) ? SW_PIN_BLOCKED : (SW_WRONG_PIN | pin->attempts);
     
     return sw;
+}
+
+ISO_SW
+pin_reset(PIN* pin)
+{
+    pin->state = PIN_STATE_NOT_VERIFIED;
+    return SW_OK;
 }
 
 ISO_SW

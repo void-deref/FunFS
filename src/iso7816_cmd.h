@@ -12,6 +12,8 @@ ISO_SW iso_select(Apdu* apdu);
 ISO_SW lcs_handing(Apdu* apdu);
 ISO_SW iso_read_binary(Apdu* apdu);
 ISO_SW iso_write_binary(Apdu* apdu);
+ISO_SW iso_change_reference_data(Apdu* apdu);
+ISO_SW iso_verify(Apdu* apdu);
 ISO_SW prop_reset_card(void);
 ISO_SW prop_get_available_memory(Apdu* apdu);
 

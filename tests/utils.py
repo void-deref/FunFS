@@ -196,6 +196,7 @@ SW_list = {
     0x6d00: "Instruction code not supported or invalid",
     0x6e00: "Class code not supported or invalid",
     0x6f00: "Command aborted more exact diagnosis not possible (e.g., operating system error)",
+    0x6f01: "PIN is blocked",
 
     ################# UICC (ETSI 102 221, clause 10.2)
     0x9100: "Normal ending, Proactive command is waiting",

@@ -551,24 +551,59 @@ hlp_store_inode(ValidityArea* va, INode* inode)
     return sw;
 }
 
+/**
+ * Maps a current command to the offset in SACompact.SCB list.
+ */
+static uint8_t
+map_cmd_to_amb(uint8_t cmd_type)
+{
+    uint8_t offset = 0;
+    switch (cmd_type) {
+        case APDU_INS_DELETE_FILE:   offset++;
+        case APDU_INS_TERMINATE:     offset++;
+        case APDU_INS_ACTIVATE:      offset++;
+        case APDU_INS_DEACTIVATE:    offset++;
+        case APDU_INS_WRITE_BINARY:  offset++;
+        case APDU_INS_UPDATE_BINARY: offset++;
+        case APDU_INS_READ_BINARY:
+        default:
+            return offset;
+    }
+}
+
+static uint8_t
+parse_scb(SCB scb, SE* se)
+{
+    int8_t res = 0;
+
+    if (scb.pin && se->pin.state != PIN_STATE_VERIFIED) {
+        res -= 1;
+    }
+
+    if (scb.ext_auth) {
+
+    }
+
+    if (scb.sm_mode) {
+
+    }
+
+    return res;
+}
+
 ISO_SW
-hlp_security_check(INode* curr_file, uint8_t cmd_type)
+hlp_security_check(INode* curr_file, uint8_t cmd_type, SE* se)
 {
     ISO_SW sw = SW_OK;
     LCS lcs = curr_file->lcs;
 
     switch(lcs) {
-        case lcs_initialized: {
-            sw = SW_OK;
-        } break;
         case lcs_activated: {
             switch (cmd_type) {
                 case APDU_INS_CREATE_FILE: {
 
                 } break;
-                case APDU_INS_SELECT: {
-
-                } break;
+                
                 case APDU_INS_ACTIVATE: {
                     // The 'ACTIVATE' bit isn't set, thus there is no restrictions on operation.
                     if (curr_file->sacf.amb.ef.activate == 0x00) {
@@ -581,7 +616,12 @@ hlp_security_check(INode* curr_file, uint8_t cmd_type)
                     if (curr_file->sacf.amb.ef.deactivate == 0x00) {
                         break;
                     }
-                    sw = SW_SECURITY_STATUS_NOT_SATISFIED;
+                    uint8_t offset = map_cmd_to_amb(cmd_type);
+                    SCB scb = curr_file->sacf.scb_list[offset];
+
+                    if (parse_scb(scb, se) != 0x00) {
+                        sw = SW_SECURITY_STATUS_NOT_SATISFIED;
+                    }
                 } break;
                 case APDU_INS_TERMINATE: {
                     // The 'TERMINATE' bit isn't set, thus there is no restrictions on operation.
@@ -604,14 +644,10 @@ hlp_security_check(INode* curr_file, uint8_t cmd_type)
                     }
                     sw = SW_SECURITY_STATUS_NOT_SATISFIED;
                 } break;
-                case APDU_INS_PROP_RESET_CARD: {
-
-                } break;
-                case APDU_INS_PROP_AVAIABLE_MEMORY: {
-
-                } break;
-                default: sw = SW_DATA_NOT_USABLE;
             }
+        } break;
+        case lcs_initialized: {
+            sw = SW_OK;
         } break;
         case lcs_deactivated: {
             sw = SW_CONDITION_OF_USE_NOT_SATISFIED;

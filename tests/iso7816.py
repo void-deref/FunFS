@@ -5,6 +5,7 @@ from enum import IntEnum, StrEnum
 class InsType(IntEnum):
     DEACTIVATE = 0x04
     VERIFY     = 0x20
+    CHANGE_REFERENCE_DATA = 0x24
     ACTIVATE   = 0x44
     SELECT     = 0xA4
     READ       = 0xB0
@@ -148,3 +149,22 @@ class CMD_VERIFY(Command):
             raise ValueError(f"PIN length ({pin_len}) exceeds CDATA buffer capacity")
         
         self.cmd += lv_list(pin)
+
+class CMD_CHANGE_REFERENCE_DATA(Command):
+    UPDATE_PIN = 0x00
+    SET_PIN    = 0x01
+    def __init__(self, mode:int, attempts:int, curr_pin:str|list=None, new_pin:str|list=None):
+        super().__init__(0x00, InsType.CHANGE_REFERENCE_DATA, mode, 0x00)
+
+        match mode:
+            case CMD_CHANGE_REFERENCE_DATA.UPDATE_PIN:
+                if curr_pin is None or new_pin is None:
+                    raise ValueError("Both 'curr_pin' and 'new_pin' must be provided")
+                self.cmd += lv_list(lv_list(curr_pin) + [attempts] + lv_list(new_pin))
+
+            case CMD_CHANGE_REFERENCE_DATA.SET_PIN:
+                if new_pin is None:
+                    raise ValueError("'new_pin' must be provided")
+                self.cmd += lv_list([attempts] + lv_list(new_pin))
+                
+            case _ : raise ValueError(f'Unsupported mode {mode:02x}')

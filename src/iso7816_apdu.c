@@ -33,7 +33,10 @@ apdu_process(Apdu *apdu)
                     sw = iso_write_binary(apdu);
                 } break;
                 case APDU_INS_CHANGE_REFERENCE_DATA: {
-                    sw = change_reference_data(apdu);
+                    sw = iso_change_reference_data(apdu);
+                } break;
+                case APDU_INS_VERIFY: {
+                    sw = iso_verify(apdu);
                 } break;
                 default: {
                     sw = SW_INS_NOT_SUPPORTED;
