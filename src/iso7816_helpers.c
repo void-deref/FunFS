@@ -572,7 +572,7 @@ map_cmd_to_scb(uint8_t cmd_type)
 }
 
 static uint8_t
-parse_scb(SCB scb, SE* se)
+parse_scb(SCByte scb, SE* se)
 {
     uint8_t res                = 0;
     uint8_t pin_verified       = 1;
@@ -622,7 +622,7 @@ hlp_security_check(INode* curr_file, uint8_t cmd_type, SE* se)
                 break;
             }
 
-            SCB scb = curr_file->sacf.scb_list[offset];
+            SCByte scb = curr_file->sacf.scb_list[offset];
 
             if (parse_scb(scb, se)) {
                 break;

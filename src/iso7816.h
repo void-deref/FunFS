@@ -85,7 +85,7 @@ typedef struct {
 	uint8_t ext_auth: 1; // external authentication must be performed
 	uint8_t sm_mode:  1; // secure messaging must be established
 	uint8_t and_mode: 1; // all conditions shall be satisfied
-} SCB;
+} SCByte;
 
 typedef struct
 {
@@ -95,7 +95,7 @@ typedef struct
 		AMB_EF ef;
         uint8_t amb;
 	};
-	SCB scb_list[7];
+	SCByte scb_list[7];
 } SACompact;
 
 /** Keeps information about each file on the file system */
